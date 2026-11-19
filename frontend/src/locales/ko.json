@@ -467,7 +467,12 @@
         "move_up": "위로",
         "move_down": "아래로",
         "order_hint": "순서가 우선순위입니다: 위쪽 소스부터 시도합니다."
-      }
+      },
+      "import": "플러그인 가져오기",
+      "import_success": "{name} 가져옴",
+      "import_risk": "플러그인은 임의의 코드를 실행할 수 있습니다. 신뢰할 수 있는 아카이브만 가져오세요.",
+      "import_overwrite_title": "설치된 플러그인을 교체할까요?",
+      "import_overwrite_message": "같은 ID의 플러그인이 이미 있습니다. 교체하면 정지하고 파일을 덮어씁니다."
     },
     "dislikes": {
       "title": "싫어하는 곡과 아티스트",
@@ -564,7 +569,9 @@
     "romanization_hint": "오프라인 로마자 표기: 중국어 및 한국어.",
     "romanization_mandarin": "한자만 있는 가사는 기본적으로 중국어 표준어로 처리됩니다. 이름의 발음은 다를 수 있습니다.",
     "dislike_track": "싫어요 및 건너뛰기",
-    "more_info": "자세한 정보"
+    "more_info": "자세한 정보",
+    "vinyl_view": "바이닐 보기",
+    "cover_view": "커버 보기"
   },
   "home": {
     "title": "홈",

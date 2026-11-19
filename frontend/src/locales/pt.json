@@ -467,7 +467,12 @@
         "move_up": "Mover para cima",
         "move_down": "Mover para baixo",
         "order_hint": "A ordem é a prioridade: as fontes de cima são tentadas primeiro."
-      }
+      },
+      "import": "Importar plugin",
+      "import_success": "{name} importado",
+      "import_risk": "Os plugins podem executar código arbitrário. Importe apenas arquivos de fontes confiáveis.",
+      "import_overwrite_title": "Substituir o plugin instalado?",
+      "import_overwrite_message": "Já existe um plugin com este id. Substituir interrompe o plugin e sobrescreve os ficheiros."
     },
     "dislikes": {
       "title": "Faixas e artistas de que não gostas",
@@ -564,7 +569,9 @@
     "romanization_hint": "Romanização offline: chinês e coreano.",
     "romanization_mandarin": "Letras apenas com caracteres Han usam mandarim por padrão. A leitura de nomes pode variar.",
     "dislike_track": "Não gosto e avançar",
-    "more_info": "Mais informações"
+    "more_info": "Mais informações",
+    "vinyl_view": "Vista de vinil",
+    "cover_view": "Vista de capa"
   },
   "home": {
     "title": "Início",

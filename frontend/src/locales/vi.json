@@ -467,7 +467,12 @@
         "move_up": "Di chuyển lên",
         "move_down": "Di chuyển xuống",
         "order_hint": "Thứ tự là mức ưu tiên: các nguồn phía trên được thử trước."
-      }
+      },
+      "import": "Nhập plugin",
+      "import_success": "Đã nhập {name}",
+      "import_risk": "Plugin có thể chạy mã tùy ý. Chỉ nhập tệp từ nguồn đáng tin cậy.",
+      "import_overwrite_title": "Thay thế plugin đã cài?",
+      "import_overwrite_message": "Đã có plugin với id này. Thay thế sẽ dừng plugin và ghi đè tệp."
     },
     "dislikes": {
       "title": "Bài hát và nghệ sĩ không thích",
@@ -564,7 +569,9 @@
     "romanization_hint": "Phiên âm offline: tiếng Trung và Hàn.",
     "romanization_mandarin": "Lời chỉ có chữ Hán mặc định dùng Mandarin. Tên riêng có thể có cách đọc khác.",
     "dislike_track": "Không thích và bỏ qua",
-    "more_info": "Thêm thông tin"
+    "more_info": "Thêm thông tin",
+    "vinyl_view": "Chế độ đĩa than",
+    "cover_view": "Chế độ bìa"
   },
   "home": {
     "title": "Trang chủ",

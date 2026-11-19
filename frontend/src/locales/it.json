@@ -467,7 +467,12 @@
         "move_up": "Sposta su",
         "move_down": "Sposta giù",
         "order_hint": "L’ordine è la priorità: le sorgenti in alto vengono provate per prime."
-      }
+      },
+      "import": "Importa plugin",
+      "import_success": "{name} importato",
+      "import_risk": "I plugin possono eseguire codice arbitrario. Importa solo archivi attendibili.",
+      "import_overwrite_title": "Sostituire il plugin installato?",
+      "import_overwrite_message": "Esiste già un plugin con questo id. La sostituzione lo arresta e sovrascrive i file."
     },
     "dislikes": {
       "title": "Brani e artisti non graditi",
@@ -564,7 +569,9 @@
     "romanization_hint": "Romanizzazione offline: cinese e coreano.",
     "romanization_mandarin": "I testi solo in caratteri Han usano il mandarino per impostazione predefinita. La lettura dei nomi può variare.",
     "dislike_track": "Non mi piace e salta",
-    "more_info": "Altre informazioni"
+    "more_info": "Altre informazioni",
+    "vinyl_view": "Vista vinile",
+    "cover_view": "Vista copertina"
   },
   "home": {
     "title": "Home",

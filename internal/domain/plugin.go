@@ -389,6 +389,16 @@ var (
 	// meaning without it, so the entry is kept but marked invalid instead of
 	// advertising routes nobody can serve.
 	ErrPluginProviderWithoutCapability = errors.New("plugin declares providers without stream.resolve")
+	// ErrPluginUnsupportedArchive marks an import file whose format is not implemented.
+	ErrPluginUnsupportedArchive = errors.New("unsupported plugin archive")
+	// ErrPluginArchiveConflict means a plugin with the same id is already installed.
+	ErrPluginArchiveConflict = errors.New("plugin id already installed")
+	// ErrSevenZipUnavailable means the external 7z extractor is not installed.
+	ErrSevenZipUnavailable = errors.New("7z extractor not found")
+	// ErrPluginArchiveUnsafe marks an archive that tried to write outside staging.
+	ErrPluginArchiveUnsafe = errors.New("unsafe plugin archive")
+	// ErrPluginArchiveTooLarge marks an archive that exceeded the extraction limits.
+	ErrPluginArchiveTooLarge = errors.New("plugin archive too large")
 	// ErrPluginSettingsUnavailable marks a registry whose enabled state cannot
 	// be read or written because no settings store is bound. The app still
 	// lists plugins; it just cannot persist a toggle.

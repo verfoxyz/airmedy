@@ -467,7 +467,12 @@
         "move_up": "上へ",
         "move_down": "下へ",
         "order_hint": "並び順が優先度です：上のソースから順に試します。"
-      }
+      },
+      "import": "プラグインをインポート",
+      "import_success": "{name} をインポートしました",
+      "import_risk": "プラグインは任意のコードを実行できます。信頼できるアーカイブのみインポートしてください。",
+      "import_overwrite_title": "インストール済みのプラグインを置き換えますか？",
+      "import_overwrite_message": "同じ ID のプラグインが既にあります。置き換えると停止してファイルを上書きします。"
     },
     "dislikes": {
       "title": "低評価した曲とアーティスト",
@@ -564,7 +569,9 @@
     "romanization_hint": "オフラインのローマ字表記: 中国語と韓国語。",
     "romanization_mandarin": "漢字のみの歌詞は既定で中国語（標準語）として扱います。名前の読み方は異なる場合があります。",
     "dislike_track": "低評価してスキップ",
-    "more_info": "詳細情報"
+    "more_info": "詳細情報",
+    "vinyl_view": "レコード表示",
+    "cover_view": "ジャケット表示"
   },
   "home": {
     "title": "ホーム",

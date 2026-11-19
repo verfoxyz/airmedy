@@ -33,6 +33,7 @@ describe('plugin settings locale coverage', () => {
     'status_running', 'status_idle', 'status_failed', 'status_invalid',
     'show_error', 'hide_error',
     'network_label', 'network_hosts', 'network_any', 'storage_label',
+    'import', 'import_success', 'import_risk', 'import_overwrite_title', 'import_overwrite_message',
   ]
 
   it('declares every key the plugins section renders', () => {

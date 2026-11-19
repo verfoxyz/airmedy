@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   SetPluginEnabled: vi.fn(),
   GetPluginStatus: vi.fn(),
   RescanPlugins: vi.fn(),
+  ImportPlugin: vi.fn(),
+  SelectPluginArchive: vi.fn(),
 }))
 
 // The component imports the generated bindings by relative path, and the module
@@ -54,6 +56,11 @@ function mountSettings() {
           emits: ['update:modelValue'],
           template: '<button :data-test="$attrs[\'data-test\']" :disabled="disabled" @click="$emit(\'update:modelValue\', !modelValue)" />',
         },
+        ConfirmDialog: {
+          props: ['open'],
+          emits: ['confirm', 'cancel'],
+          template: '<div v-if="open" data-test="overwrite-dialog"><button data-test="confirm-overwrite" @click="$emit(\'confirm\')" /></div>',
+        },
       },
     },
   })
@@ -65,6 +72,8 @@ describe('PluginsSettings', () => {
     api.ListPlugins.mockResolvedValue([])
     api.RescanPlugins.mockResolvedValue([])
     api.SetPluginEnabled.mockResolvedValue(undefined)
+    api.SelectPluginArchive.mockResolvedValue('/tmp/plugin.zip')
+    api.ImportPlugin.mockResolvedValue({ id: 'sample', name: 'Sample', version: '1.0.0' })
   })
 
   it('renders the empty state with the plugin directory', async () => {
@@ -321,5 +330,55 @@ describe('PluginsSettings', () => {
 
     expect(wrapper.find('[data-test="plugins-load-error"]').text()).toContain('bridge unavailable')
     expect(wrapper.find('[data-test="plugins-empty"]').exists()).toBe(false)
+  })
+
+  it('imports the chosen archive and refreshes the list', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+    const callsAfterMount = vi.mocked(api.ListPlugins).mock.calls.length
+
+    await wrapper.find('[data-test="plugins-import"]').trigger('click')
+    await flushPromises()
+
+    expect(api.SelectPluginArchive).toHaveBeenCalledOnce()
+    expect(api.ImportPlugin).toHaveBeenCalledWith('/tmp/plugin.zip', false)
+    expect(vi.mocked(api.ListPlugins).mock.calls.length).toBe(callsAfterMount + 1)
+    expect(wrapper.find('[data-test="plugins-import-success"]').exists()).toBe(true)
+  })
+
+  it('does nothing when the file picker is cancelled', async () => {
+    api.SelectPluginArchive.mockResolvedValue('')
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-import"]').trigger('click')
+    await flushPromises()
+
+    expect(api.ImportPlugin).not.toHaveBeenCalled()
+  })
+
+  it('asks before overwriting a conflicting id', async () => {
+    api.ImportPlugin.mockRejectedValueOnce(new Error('plugin id already installed: "sample"'))
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-import"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="plugins-overwrite-confirm"]').exists()).toBe(true)
+
+    await wrapper.find('[data-test="confirm-overwrite"]').trigger('click')
+    await flushPromises()
+    expect(api.ImportPlugin).toHaveBeenLastCalledWith('/tmp/plugin.zip', true)
+  })
+
+  it('shows the failure reason for other import errors', async () => {
+    api.ImportPlugin.mockRejectedValueOnce(new Error('unsupported plugin archive: .rar'))
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-import"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="plugins-action-error"]').text()).toContain('unsupported plugin archive')
   })
 })

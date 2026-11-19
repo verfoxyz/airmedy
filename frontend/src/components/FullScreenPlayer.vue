@@ -37,6 +37,18 @@ const queuePanel = ref<InstanceType<typeof PlayerQueuePanel> | null>(null)
 // Queue panel holds a 50k-track virtual list; keep it mounted after first
 // open (v-show toggle) instead of remounting on every open/close. Lyrics
 // panel mounts fresh on open, but keeps its GPU renderer alive through leave.
+// Vinyl mode belongs to this fullscreen visit: it survives track changes but
+// is reset when the page leaves fullscreen.
+const vinylMode = ref(false)
+const artworkHovered = ref(false)
+watch(() => store.playerMode, (mode) => {
+  if (mode !== 'fullscreen') vinylMode.value = false
+})
+
+function toggleVinyl() {
+  vinylMode.value = !vinylMode.value
+}
+
 const hasOpenedQueue = ref(store.isQueueOpen)
 const renderLyrics = ref(store.isLyricsOpen)
 watch(() => store.isLyricsOpen, (open) => {
@@ -173,14 +185,69 @@ onUnmounted(() => {
             class="fullscreen-player-motion absolute inset-y-0 left-0 w-1/2 flex flex-col items-center justify-center transform-gpu"
             :class="showRightColumn ? 'translate-x-0' : 'translate-x-1/2'">
             <div class="flex flex-col items-center justify-center gap-[clamp(0.75rem,2.5vh,1.5rem)] w-full max-w-lg min-h-0">
-              <!-- Artwork -->
-              <PlayerArtwork :artwork-url="store.artworkUrl" :track-title="trackTitle" :is-playing="store.isPlaying"
-                :crossfade="artworkCrossfade"
-                :max-size="24"
-                data-fullscreen-player-interactive="true"
-                class="-translate-y-4 cursor-pointer"
-                @click="openTrackInfo"
-                @contextmenu.prevent.stop="openContextMenu" />
+              <!-- Artwork ↔ vinyl: hover peeks the disc, click switches views -->
+              <div
+                class="relative mx-auto flex aspect-square items-center justify-center"
+                :style="{ width: 'var(--fullscreen-artwork-size)' }"
+                data-test="fullscreen-artwork-stage"
+                @mouseenter="artworkHovered = true"
+                @mouseleave="artworkHovered = false"
+              >
+                <div
+                  class="fullscreen-vinyl-peek pointer-events-none absolute left-1/2 top-1/2 flex items-center justify-center"
+                  :class="vinylMode ? 'opacity-100' : artworkHovered ? 'opacity-100' : 'opacity-0'"
+                  :style="{
+                    transform: `translate(-50%, -50%) translateX(${!vinylMode && artworkHovered ? '8%' : '0'})`,
+                  }"
+                  aria-hidden="true"
+                >
+                  <div
+                    class="fullscreen-vinyl-disc"
+                    :class="store.isPlaying ? 'is-playing' : 'is-paused'"
+                  >
+                    <img v-if="store.artworkUrl" :src="store.artworkUrl" class="fullscreen-vinyl-label" :alt="trackTitle" />
+                    <div v-else class="fullscreen-vinyl-label fullscreen-vinyl-label-placeholder" />
+                  </div>
+                </div>
+
+                <button
+                  v-show="!vinylMode"
+                  type="button"
+                  role="button"
+                  :aria-pressed="vinylMode"
+                  :aria-label="t('player.cover_view')"
+                  data-test="fullscreen-artwork-button"
+                  data-fullscreen-player-interactive="true"
+                  class="relative z-10 transition-transform duration-[250ms] ease-out focus-visible:outline-2 focus-visible:outline-primary"
+                  :class="artworkHovered ? '-translate-x-[12%]' : ''"
+                  @click="toggleVinyl"
+                  @keydown.enter.prevent="toggleVinyl"
+                  @keydown.space.prevent="toggleVinyl"
+                  @contextmenu.prevent.stop="openContextMenu"
+                >
+                  <PlayerArtwork :artwork-url="store.artworkUrl" :track-title="trackTitle" :is-playing="store.isPlaying"
+                    :crossfade="artworkCrossfade"
+                    :max-size="24"
+                    size-var="--fullscreen-artwork-size"
+                    class="-translate-y-4 cursor-pointer" />
+                </button>
+
+                <button
+                  v-show="vinylMode"
+                  type="button"
+                  role="button"
+                  :aria-pressed="vinylMode"
+                  :aria-label="t('player.vinyl_view')"
+                  data-test="fullscreen-vinyl"
+                  data-fullscreen-player-interactive="true"
+                  class="absolute left-1/2 top-1/2 z-10 aspect-square -translate-x-1/2 -translate-y-1/2 bg-transparent focus-visible:outline-2 focus-visible:outline-primary pointer-events-auto"
+                  :style="{ width: 'var(--fullscreen-artwork-size)' }"
+                  @click="toggleVinyl"
+                  @keydown.enter.prevent="toggleVinyl"
+                  @keydown.space.prevent="toggleVinyl"
+                  @contextmenu.prevent.stop="openContextMenu"
+                /> 
+              </div>
 
               <!-- Track info -->
               <div data-test="fullscreen-track-info" class="flex items-center gap-4 w-full max-w-sm">
@@ -265,6 +332,56 @@ onUnmounted(() => {
 .fullscreen-player-motion {
   transition: translate 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: translate, opacity;
+}
+
+.fullscreen-vinyl-peek {
+  transition: opacity 250ms ease-out, translate 250ms ease-out;
+}
+
+.fullscreen-vinyl-disc {
+  position: relative;
+  width: var(--fullscreen-artwork-size);
+  height: var(--fullscreen-artwork-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle at center, var(--vinyl-groove) 0 1px, transparent 1px 5px),
+    radial-gradient(circle at 35% 30%, var(--vinyl-highlight), var(--vinyl-base) 72%);
+  box-shadow: 0 0 0 1px var(--vinyl-groove), 0 18px 50px var(--vinyl-shadow);
+  will-change: transform;
+}
+
+.fullscreen-vinyl-disc {
+  animation: fullscreen-vinyl-spin 5s linear infinite;
+}
+
+/* Pausing freezes the current angle instead of removing the animation. */
+.fullscreen-vinyl-disc.is-paused {
+  animation-play-state: paused;
+}
+
+.fullscreen-vinyl-label {
+  position: absolute;
+  inset: 0;
+  width: 33%;
+  height: 33%;
+  margin: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--vinyl-groove);
+}
+
+.fullscreen-vinyl-label-placeholder {
+  background: var(--vinyl-base);
+}
+
+@keyframes fullscreen-vinyl-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fullscreen-vinyl-disc { animation: none; }
+  .fullscreen-vinyl-peek { transition: none; }
 }
 
 </style>

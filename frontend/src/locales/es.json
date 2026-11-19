@@ -467,7 +467,12 @@
         "move_up": "Subir",
         "move_down": "Bajar",
         "order_hint": "El orden es la prioridad: las fuentes de arriba se prueban primero."
-      }
+      },
+      "import": "Importar plugin",
+      "import_success": "Importado {name}",
+      "import_risk": "Los plugins pueden ejecutar código arbitrario. Importa solo archivos de fuentes de confianza.",
+      "import_overwrite_title": "¿Reemplazar el plugin instalado?",
+      "import_overwrite_message": "Ya existe un plugin con este id. Reemplazarlo lo detiene y sobrescribe sus archivos."
     },
     "dislikes": {
       "title": "Canciones y artistas que no te gustan",
@@ -564,7 +569,9 @@
     "romanization_hint": "Romanización sin conexión: chino y coreano.",
     "romanization_mandarin": "Las letras solo con caracteres Han usan mandarín de forma predeterminada. La lectura de los nombres puede variar.",
     "dislike_track": "No me gusta y saltar",
-    "more_info": "Más información"
+    "more_info": "Más información",
+    "vinyl_view": "Vista de vinilo",
+    "cover_view": "Vista de portada"
   },
   "home": {
     "title": "Inicio",

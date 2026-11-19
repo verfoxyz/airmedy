@@ -467,7 +467,12 @@
         "move_up": "上移",
         "move_down": "下移",
         "order_hint": "顺序即优先级：上面的源会先被尝试。"
-      }
+      },
+      "import": "导入插件",
+      "import_success": "已导入 {name}",
+      "import_risk": "插件可以运行任意代码，请只导入可信来源的压缩包。",
+      "import_overwrite_title": "覆盖已安装的插件？",
+      "import_overwrite_message": "同 id 插件已存在。覆盖会先停止它并替换文件，此操作不可撤销。"
     },
     "dislikes": {
       "title": "不喜欢的曲目与艺人",
@@ -564,7 +569,9 @@
     "romanization_hint": "离线罗马化：中文和韩语。",
     "romanization_mandarin": "仅含汉字的歌词默认按普通话处理。姓名的读音可能不同。",
     "dislike_track": "不喜欢并跳过",
-    "more_info": "更多信息"
+    "more_info": "更多信息",
+    "vinyl_view": "唱片视图",
+    "cover_view": "封面视图"
   },
   "home": {
     "title": "首页",

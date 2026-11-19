@@ -467,7 +467,12 @@
         "move_up": "Move up",
         "move_down": "Move down",
         "order_hint": "Order is priority: the sources above are tried first."
-      }
+      },
+      "import": "Import plugin",
+      "import_success": "Imported {name}",
+      "import_risk": "Plugins can run arbitrary code. Only import archives you trust.",
+      "import_overwrite_title": "Replace installed plugin?",
+      "import_overwrite_message": "A plugin with this id is already installed. Replacing stops it and overwrites its files; this cannot be undone."
     },
     "dislikes": {
       "title": "Disliked tracks and artists",
@@ -564,7 +569,9 @@
     "romanization_hint": "Offline romanization: Chinese and Korean.",
     "romanization_mandarin": "Han-only lyrics default to Mandarin. Readings may differ for names.",
     "dislike_track": "Dislike and skip",
-    "more_info": "More info"
+    "more_info": "More info",
+    "vinyl_view": "Vinyl view",
+    "cover_view": "Cover view"
   },
   "home": {
     "title": "Home",

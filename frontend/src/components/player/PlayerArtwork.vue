@@ -10,6 +10,8 @@ const props = defineProps<{
   isPlaying: boolean
   crossfade?: ArtworkCrossfadeState | null
   maxSize?: 20 | 24
+  /** Optional CSS custom property that overrides the height for a host layout. */
+  sizeVar?: string
 }>()
 
 const outgoingOpacity = ref(1)
@@ -60,7 +62,8 @@ onUnmounted(stopCrossfadeAnimation)
     :class="[
       isPlaying ? 'scale-100' : 'scale-[0.80]',
       maxSize === 20 ? 'h-[clamp(8rem,34vh,20rem)]' : 'h-[clamp(8rem,40vh,24rem)]',
-    ]">
+    ]"
+    :style="sizeVar ? { height: `var(${sizeVar})` } : undefined">
     <template v-if="crossfade">
       <LazyImg v-if="crossfade.fromUrl" :src="crossfade.fromUrl" :alt="trackTitle"
         class="absolute inset-0 w-full h-full object-cover" :style="{ opacity: outgoingOpacity }" />

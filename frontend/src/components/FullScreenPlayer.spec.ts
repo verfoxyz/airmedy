@@ -103,8 +103,8 @@ describe('FullScreenPlayer', () => {
         stubs: {
           LivingArtworkBackground: true,
           PlayerArtwork: {
-            props: ['maxSize'],
-            template: '<div data-test="artwork" :data-max-size="maxSize" />',
+            props: ['maxSize', 'sizeVar'],
+            template: '<div data-test="artwork" :data-max-size="maxSize" :style="sizeVar ? { height: `var(${sizeVar})` } : undefined" />',
           },
           MarqueeText: {
             name: 'MarqueeText',
@@ -145,7 +145,7 @@ describe('FullScreenPlayer', () => {
     expect(fades()).toEqual([false, false, false])
     expect(info().text()).toContain('Album')
     expect(info().classes()).toContain('text-center')
-    expect(wrapper.find('button[aria-pressed]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-pressed].h-9').exists()).toBe(false)
 
     useAppStore().showPlayerFavoriteButton = true
     await wrapper.vm.$nextTick()
@@ -164,7 +164,7 @@ describe('FullScreenPlayer', () => {
     expect(fades()).toEqual([false, false, false])
     expect(info().text()).toContain('Album')
     expect(info().classes()).toContain('text-center')
-    expect(wrapper.find('button[aria-pressed]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-pressed].h-9').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -173,7 +173,7 @@ describe('FullScreenPlayer', () => {
       currentTrack: { id: 't1', title: 'Track 1', artists: [], is_favorite: isFavorite },
     }, { showPlayerFavoriteButton: true })
     const favorites = useFavoritesStore()
-    const button = wrapper.get('button[aria-pressed]')
+    const button = wrapper.get('button[aria-pressed].h-9')
     expect(button.classes()).toEqual(expect.arrayContaining(['h-9', 'w-9']))
     expect(button.get('svg').classes()).toEqual(expect.arrayContaining(['h-5', 'w-5']))
     expect(button.attributes('aria-pressed')).toBe(String(isFavorite))
@@ -366,5 +366,84 @@ describe('FullScreenPlayer', () => {
     expect(background.attributes('style')).toContain('--fullscreen-player-artwork-tint: rgba(85, 102, 119, 0.4)')
     expect(background.attributes('style')).toContain('--fullscreen-player-artwork-tint-duration: 600ms')
     expect(wrapper.find('living-artwork-background-stub').exists()).toBe(false)
+  })
+
+  it('starts in cover mode and peeks the vinyl on hover', async () => {
+    const wrapper = mountPlayer()
+    const artwork = wrapper.get('[data-test="fullscreen-artwork-button"]')
+    expect(artwork.isVisible()).toBe(true)
+    expect(wrapper.get('[data-test="fullscreen-vinyl"]').isVisible()).toBe(false)
+
+    await wrapper.get('[data-test="fullscreen-artwork-stage"]').trigger('mouseenter')
+    expect(artwork.classes()).toContain('-translate-x-[12%]')
+  })
+
+  it('switches between cover and vinyl with clicks and Enter', async () => {
+    const wrapper = mountPlayer()
+    const artwork = wrapper.get('[data-test="fullscreen-artwork-button"]')
+    const vinyl = wrapper.get('[data-test="fullscreen-vinyl"]')
+
+    await artwork.trigger('keydown.enter')
+    await flushPromises()
+    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style')).toContain('display: none')
+    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style') || '').not.toContain('display: none')
+    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.get('[data-test="fullscreen-vinyl"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style') || '').not.toContain('display: none')
+    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style')).toContain('display: none')
+  })
+
+  it('keeps vinyl mode across track changes but resets when leaving fullscreen', async () => {
+    const wrapper = mountPlayer()
+    const store = usePlayerStore()
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+
+    store.currentTrack = { id: 't2', title: 'Track 2', duration: 200, artists: [] }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style') || '').not.toContain('display: none')
+
+    store.playerMode = 'sticky'
+    await flushPromises()
+    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style')).toContain('display: none')
+    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style') || '').not.toContain('display: none')
+  })
+
+  it('spins the disc only while playing', async () => {
+    const wrapper = mountPlayer()
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    const disc = () => wrapper.get('.fullscreen-vinyl-disc')
+    expect(disc().classes()).toContain('is-playing')
+
+    const store = usePlayerStore()
+    store.status = {
+      ...store.status,
+      playback_state: PlaybackState.PlaybackStatePaused,
+    }
+    await wrapper.vm.$nextTick()
+    expect(disc().classes()).toContain('is-paused')
+  })
+
+  it('shares one size variable between the artwork stage and the disc', () => {
+    const wrapper = mountPlayer()
+    const stage = wrapper.get('[data-test="fullscreen-artwork-stage"]')
+
+    expect(stage.classes()).toContain('aspect-square')
+    expect(stage.attributes('style')).toContain('var(--fullscreen-artwork-size)')
+    expect(wrapper.get('[data-test="artwork"]').attributes('style')).toContain('var(--fullscreen-artwork-size)')
+  })
+
+  it('keeps a fixed stage size and clickable disc after switching modes', async () => {
+    const wrapper = mountPlayer()
+    const stage = wrapper.get('[data-test="fullscreen-artwork-stage"]')
+    const before = stage.attributes('style')
+
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="fullscreen-artwork-stage"]').attributes('style')).toBe(before)
+    const discButton = wrapper.get('[data-test="fullscreen-vinyl"]')
+    expect(discButton.classes()).toContain('pointer-events-auto')
+    expect(discButton.attributes('style')).toContain('var(--fullscreen-artwork-size)')
   })
 })

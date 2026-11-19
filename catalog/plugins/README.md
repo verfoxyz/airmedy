@@ -552,6 +552,20 @@ defaults. `cover_cache_mb` is 128–8192 MB (default 1024).
 Empty state names `<DataDir>/plugins/` and offers a refresh button that calls
 `RescanPlugins` (re-scan + reload flags) without an app restart.
 
+The same page has **Import plugin** (`SelectPluginArchive` + `ImportPlugin`): a
+native picker filtered to `.zip` / `.7z`. The importer stages the archive under
+`<DataDir>/plugins/.import-*`, rejects absolute paths, `..` traversal, symlinks
+and bad ids, caps extraction at 512 MB total / 5000 files / 256 MB per file, and
+validates `airmedy-plugin.json` with the normal manifest loader (a single
+wrapping top-level folder is accepted). It then atomically renames the staged
+directory to `plugins/<id>`, re-scans the registry and leaves the plugin
+**disabled** until the user enables it. An existing id returns a conflict; the
+UI asks first, and overwriting stops the running host and replaces its files.
+Every failure removes the staging directory. `.7z` uses an external `7z` / `7za`
+executable — no new Go dependency is added — so importing 7z requires that tool
+to be installed; the UI reports its absence. Plugins execute arbitrary code, and
+the import button states that risk.
+
 ## Managed source lists
 
 Some plugins wrap content the user brings: the lx plugin runs arbitrary

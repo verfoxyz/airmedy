@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Puzzle, RefreshCw, FolderOpen } from '@lucide/vue'
+import { Puzzle, RefreshCw, FolderOpen, Upload } from '@lucide/vue'
 import * as PluginService from '../../../bindings/airmedy/internal/infra/wails/pluginservice'
 import SettingSection from './SettingSection.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import PluginRow from './PluginRow.vue'
 import type { PluginInfo, PluginRowLabels } from './pluginTypes'
 
@@ -38,6 +39,53 @@ const loading = ref(true)
 const loadError = ref('')
 const busyIds = ref<string[]>([])
 const actionError = ref('')
+const importing = ref(false)
+const importResult = ref('')
+const pendingArchive = ref('')
+const overwriteDialogOpen = ref(false)
+
+/**
+ * Import a plugin archive. A conflict is not an error the user can act on, so
+ * it opens the overwrite confirmation instead of being shown as a failure.
+ */
+async function runImport(path: string, overwrite: boolean) {
+  importing.value = true
+  actionError.value = ''
+  importResult.value = ''
+  try {
+    const installed = await PluginService.ImportPlugin(path, overwrite)
+    importResult.value = t('settings.plugins.import_success', { name: installed?.name || '' })
+    await loadPlugins()
+  } catch (error) {
+    const message = String(error)
+    if (!overwrite && message.includes('already installed')) {
+      pendingArchive.value = path
+      overwriteDialogOpen.value = true
+    } else {
+      actionError.value = message
+    }
+  } finally {
+    importing.value = false
+  }
+}
+
+async function importPlugin() {
+  actionError.value = ''
+  importResult.value = ''
+  try {
+    const path = await PluginService.SelectPluginArchive()
+    if (!path) return
+    await runImport(path, false)
+  } catch (error) {
+    actionError.value = String(error)
+  }
+}
+
+async function confirmOverwrite() {
+  const path = pendingArchive.value
+  pendingArchive.value = ''
+  if (path) await runImport(path, true)
+}
 
 const labels = computed<PluginRowLabels>(() => ({
   running: t('settings.plugins.status_running'),
@@ -127,6 +175,16 @@ onMounted(loadPlugins)
         <p class="text-xs text-dim max-w-md">{{ t('settings.plugins.description') }}</p>
         <button
           class="flex items-center gap-2 px-3 py-2 bg-foreground/[0.04] text-foreground rounded-xl hover:bg-foreground/[0.08] transition-all text-sm font-bold shrink-0"
+          :disabled="loading || importing"
+          data-test="plugins-import"
+          :title="t('settings.plugins.import_risk')"
+          @click="importPlugin"
+        >
+          <Upload class="w-4 h-4" aria-hidden="true" />
+          {{ t('settings.plugins.import') }}
+        </button>
+        <button
+          class="flex items-center gap-2 px-3 py-2 bg-foreground/[0.04] text-foreground rounded-xl hover:bg-foreground/[0.08] transition-all text-sm font-bold shrink-0"
           :disabled="loading"
           data-test="plugins-rescan"
           @click="rescan"
@@ -136,6 +194,8 @@ onMounted(loadPlugins)
         </button>
       </div>
 
+      <p v-if="importing" class="mb-4 h-1 w-full animate-pulse rounded-full bg-foreground/[0.10]" data-test="plugins-importing" />
+      <p v-if="importResult" class="mb-4 text-xs text-dim" data-test="plugins-import-success">{{ importResult }}</p>
       <p v-if="actionError" class="mb-4 text-xs text-dim" data-test="plugins-action-error">
         {{ actionError }}
       </p>
@@ -176,5 +236,15 @@ onMounted(loadPlugins)
         />
       </div>
     </SettingSection>
+    <ConfirmDialog
+      v-model:open="overwriteDialogOpen"
+      :title="t('settings.plugins.import_overwrite_title')"
+      :message="t('settings.plugins.import_overwrite_message')"
+      :confirm-label="t('common.confirm')"
+      :cancel-label="t('common.cancel')"
+      danger
+      data-test="plugins-overwrite-confirm"
+      @confirm="confirmOverwrite"
+    />
   </div>
 </template>

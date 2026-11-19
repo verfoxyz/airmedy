@@ -11,6 +11,8 @@ import (
 
 	"airmedy/internal/app/plugin"
 	"airmedy/internal/domain"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // PluginInfoDTO is one plugin row for the settings page.
@@ -91,6 +93,39 @@ func NewPluginService(svc *plugin.Service, settings *plugin.SettingStore) *Plugi
 // GetPluginsDirectory returns the folder the registry scans. The frontend shows
 // it verbatim: a path is not translatable, and hardcoding a Windows-looking
 // string in the locale files is wrong on macOS and Linux.
+// SelectPluginArchive opens the native file picker filtered to plugin archives.
+// The extension is validated again by the importer; a dialog filter is a hint,
+// not a security boundary.
+func (s *PluginService) SelectPluginArchive() (string, error) {
+	app := application.Get()
+	if app == nil {
+		return "", fmt.Errorf("application not initialized")
+	}
+	return app.Dialog.OpenFile().
+		CanChooseFiles(true).
+		CanChooseDirectories(false).
+		SetTitle("Import plugin").
+		AddFilter("Plugin archives", "*.zip;*.7z").
+		PromptForSingleSelection()
+}
+
+// ImportedPluginDTO is the result shown after a successful import.
+type ImportedPluginDTO struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// ImportPlugin installs a zip/7z plugin. A conflict is returned as an error so
+// the UI can ask before retrying with overwrite=true.
+func (s *PluginService) ImportPlugin(ctx context.Context, path string, overwrite bool) (*ImportedPluginDTO, error) {
+	manifest, err := s.svc.ImportArchive(ctx, path, overwrite)
+	if err != nil {
+		return nil, err
+	}
+	return &ImportedPluginDTO{ID: manifest.ID, Name: manifest.Name, Version: manifest.Version}, nil
+}
+
 func (s *PluginService) GetPluginsDirectory() string {
 	return s.svc.Root()
 }

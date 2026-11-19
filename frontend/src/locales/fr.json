@@ -467,7 +467,12 @@
         "move_up": "Monter",
         "move_down": "Descendre",
         "order_hint": "L’ordre est la priorité : les sources du haut sont essayées en premier."
-      }
+      },
+      "import": "Importer un plugin",
+      "import_success": "{name} importé",
+      "import_risk": "Les plugins peuvent exécuter du code arbitraire. N'importez que des archives fiables.",
+      "import_overwrite_title": "Remplacer le plugin installé ?",
+      "import_overwrite_message": "Un plugin avec cet identifiant existe déjà. Le remplacement l'arrête et écrase ses fichiers."
     },
     "dislikes": {
       "title": "Titres et artistes non aimés",
@@ -564,7 +569,9 @@
     "romanization_hint": "Romanisation hors ligne : chinois et coréen.",
     "romanization_mandarin": "Les paroles composées uniquement de caractères Han utilisent le mandarin par défaut. La lecture des noms peut varier.",
     "dislike_track": "Je n'aime pas et passer",
-    "more_info": "Plus d'infos"
+    "more_info": "Plus d'infos",
+    "vinyl_view": "Vue vinyle",
+    "cover_view": "Vue pochette"
   },
   "home": {
     "title": "Accueil",
