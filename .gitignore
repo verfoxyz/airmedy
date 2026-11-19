@@ -159,3 +159,12 @@ Thumbs.db
 
 # Local agent tooling
 /.dsh/
+
+# AOCI runtime working data (index files themselves stay tracked)
+/.aoci/drafts/
+/.aoci/transactions/
+/.aoci/verify_history/
+/.aoci/hooks/
+*.bak
+AGENTS.md.backup.*
+/.codeartsdoer/
