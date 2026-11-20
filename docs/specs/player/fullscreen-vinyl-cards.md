@@ -1,6 +1,6 @@
 # 任务：全屏封面与唱片改为「两张卡片」三态交互
 
-> 状态：待开工
+> 状态：✅ 已完成（`vinylView: cover | half | vinyl` + `vinylPhase` 状态机、localStorage 持久化、双按钮热区、A↔B 450ms、B→C 三段 300/600ms、C→A 反向 900ms、C 悬停抬起，reduced-motion 直接跳终态；Vue 测试覆盖状态切换、热区、持久化、悬停、键盘与减动效）
 > 目的：把现有的「封面 ↔ 唱片」二态切换升级为三态卡片式动画（封面 → 半叠 → 唱片）
 > 关联：`fullscreen-vinyl.md`、`fix-vinyl-alignment.md`
 

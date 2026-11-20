@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { h, onUnmounted } from 'vue'
+import { h, nextTick, onUnmounted } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import FullScreenPlayer from './FullScreenPlayer.vue'
+import fullScreenPlayerSource from './FullScreenPlayer.vue?raw'
 import { usePlayerStore } from '../stores/player'
 import { useAppStore } from '../stores/app'
 import { useFavoritesStore } from '../stores/favorites'
@@ -54,7 +55,18 @@ vi.mock('./TrackContextMenu.vue', () => ({
 describe('FullScreenPlayer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    window.localStorage.clear()
   })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  async function advance(ms: number) {
+    vi.advanceTimersByTime(ms)
+    await nextTick()
+  }
 
   function mountPlayer(storeState = {}, appState = {}) {
     const pinia = createTestingPinia({
@@ -103,8 +115,8 @@ describe('FullScreenPlayer', () => {
         stubs: {
           LivingArtworkBackground: true,
           PlayerArtwork: {
-            props: ['maxSize', 'sizeVar'],
-            template: '<div data-test="artwork" :data-max-size="maxSize" :style="sizeVar ? { height: `var(${sizeVar})` } : undefined" />',
+            props: ['maxSize', 'sizeVar', 'pausedScale', 'isPlaying'],
+            template: '<div data-test="artwork" :data-max-size="maxSize" :data-paused-scale="pausedScale === false ? \'false\' : \'default\'" :data-playing="String(isPlaying)" :style="sizeVar ? { height: `var(${sizeVar})` } : undefined" />',
           },
           MarqueeText: {
             name: 'MarqueeText',
@@ -134,6 +146,13 @@ describe('FullScreenPlayer', () => {
         },
       },
     })
+  }
+
+  async function enterVinyl(wrapper: ReturnType<typeof mountPlayer>) {
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    await advance(450)
+    await wrapper.get('[data-test="fullscreen-vinyl"]').trigger('click')
+    await advance(900)
   }
 
   it('switches fullscreen metadata layout with the favorite setting', async () => {
@@ -368,51 +387,188 @@ describe('FullScreenPlayer', () => {
     expect(wrapper.find('living-artwork-background-stub').exists()).toBe(false)
   })
 
-  it('starts in cover mode and peeks the vinyl on hover', async () => {
+  it('starts in cover mode and peeks the disc on hover', async () => {
     const wrapper = mountPlayer()
-    const artwork = wrapper.get('[data-test="fullscreen-artwork-button"]')
-    expect(artwork.isVisible()).toBe(true)
-    expect(wrapper.get('[data-test="fullscreen-vinyl"]').isVisible()).toBe(false)
+    const stage = wrapper.get('[data-test="fullscreen-artwork-stage"]')
+    const cover = () => wrapper.get('[data-test="fullscreen-artwork-button"]')
 
-    await wrapper.get('[data-test="fullscreen-artwork-stage"]').trigger('mouseenter')
-    expect(artwork.classes()).toContain('-translate-x-[12%]')
+    expect(cover().attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(false)
+    expect(cover().attributes('style')).toContain('translateX(0%)')
+
+    await stage.trigger('mouseenter')
+    expect(cover().attributes('style')).toContain('translateX(-12%)')
+    expect(wrapper.get('.fullscreen-vinyl-peek').attributes('style')).toContain('translateX(8%)')
+
+    await stage.trigger('mouseleave')
+    expect(cover().attributes('style')).toContain('translateX(0%)')
   })
 
-  it('switches between cover and vinyl with clicks and Enter', async () => {
+  it('moves cover and disc into the half view and back', async () => {
+    vi.useFakeTimers()
     const wrapper = mountPlayer()
-    const artwork = wrapper.get('[data-test="fullscreen-artwork-button"]')
-    const vinyl = wrapper.get('[data-test="fullscreen-vinyl"]')
+    const stage = () => wrapper.get('[data-test="fullscreen-artwork-stage"]')
+    const cover = () => wrapper.get('[data-test="fullscreen-artwork-button"]')
+    const peek = () => wrapper.get('.fullscreen-vinyl-peek')
 
-    await artwork.trigger('keydown.enter')
-    await flushPromises()
-    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style')).toContain('display: none')
-    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style') || '').not.toContain('display: none')
+    await cover().trigger('click')
+    expect(stage().attributes('style')).toContain('--vinyl-duration: 450ms')
+    await advance(450)
+
+    expect(cover().attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(true)
+    expect(cover().attributes('style')).toContain('translateX(-25%)')
+    expect(peek().attributes('style')).toContain('translateX(25%)')
+
+    await cover().trigger('click')
+    await advance(450)
+
+    expect(cover().attributes('aria-pressed')).toBe('false')
+    expect(cover().attributes('style')).toContain('translateX(0%)')
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(false)
+  })
+
+  it('spreads the cards further while hovering the half view', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPlayer()
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    await advance(450)
+    const stage = wrapper.get('[data-test="fullscreen-artwork-stage"]')
+
+    await stage.trigger('mouseenter')
+    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style')).toContain('translateX(-45%)')
+    expect(wrapper.get('.fullscreen-vinyl-peek').attributes('style')).toContain('translateX(45%)')
+
+    await stage.trigger('mouseleave')
+    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style')).toContain('translateX(-25%)')
+    expect(wrapper.get('.fullscreen-vinyl-peek').attributes('style')).toContain('translateX(25%)')
+  })
+
+  it('merges into the vinyl view and persists the choice', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPlayer()
+    await enterVinyl(wrapper)
+
+    expect(wrapper.find('[data-test="fullscreen-artwork-button"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('aria-pressed')).toBe('true')
+    expect(window.localStorage.getItem('player:vinylView')).toBe('vinyl')
+  })
+
+  it('returns from vinyl to the cover with the reverse animation', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPlayer()
+    await enterVinyl(wrapper)
 
     await wrapper.get('[data-test="fullscreen-vinyl"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style') || '').not.toContain('display: none')
-    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style')).toContain('display: none')
+    await nextTick()
+    await advance(50)
+
+    const cover = () => wrapper.get('[data-test="fullscreen-artwork-button"]')
+    expect(cover().attributes('style')).toContain('translateX(-52%)')
+    expect(cover().attributes('style')).toContain('scale(1)')
+
+    await advance(450)
+    expect(cover().attributes('style')).toContain('translateX(0%)')
+    await advance(450)
+
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(false)
+    expect(cover().attributes('aria-pressed')).toBe('false')
+    expect(window.localStorage.getItem('player:vinylView')).toBe('cover')
   })
 
-  it('keeps vinyl mode across track changes but resets when leaving fullscreen', async () => {
+  it('ignores card clicks while an animation is running', async () => {
+    vi.useFakeTimers()
     const wrapper = mountPlayer()
-    const store = usePlayerStore()
-    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    const cover = () => wrapper.get('[data-test="fullscreen-artwork-button"]')
 
-    store.currentTrack = { id: 't2', title: 'Track 2', duration: 200, artists: [] }
-    await wrapper.vm.$nextTick()
-    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style') || '').not.toContain('display: none')
+    await cover().trigger('click')
+    await cover().trigger('click')
+    await advance(450)
 
-    store.playerMode = 'sticky'
+    expect(cover().attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(true)
+  })
+
+  it('restores the persisted view and keeps it across track changes', async () => {
+    window.localStorage.setItem('player:vinylView', 'half')
+    const wrapper = mountPlayer()
+
+    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style')).toContain('translateX(-25%)')
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(true)
+
+    usePlayerStore().currentTrack = { id: 't2', title: 'Track 2', duration: 200, artists: [] }
     await flushPromises()
-    expect(wrapper.get('[data-test="fullscreen-vinyl"]').attributes('style')).toContain('display: none')
-    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('style') || '').not.toContain('display: none')
+
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('lifts the disc on hover in the vinyl view without moving it sideways', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPlayer()
+    await enterVinyl(wrapper)
+    const peek = () => wrapper.get('.fullscreen-vinyl-peek')
+
+    expect(peek().attributes('style')).toContain('translateY(0px)')
+    await wrapper.get('[data-test="fullscreen-artwork-stage"]').trigger('mouseenter')
+
+    expect(peek().attributes('style')).toContain('translateY(-4px)')
+    expect(peek().attributes('style')).toContain('translateX(0%)')
+    expect(wrapper.get('.fullscreen-vinyl-disc').classes()).toContain('is-lifted')
+
+    await wrapper.get('[data-test="fullscreen-artwork-stage"]').trigger('mouseleave')
+    expect(wrapper.get('.fullscreen-vinyl-disc').classes()).not.toContain('is-lifted')
+  })
+
+  it('switches cards with Enter and Space', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPlayer()
+
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('keydown.enter')
+    await advance(450)
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(true)
+
+    await wrapper.get('[data-test="fullscreen-vinyl"]').trigger('keydown.space')
+    await advance(900)
+    expect(wrapper.find('[data-test="fullscreen-artwork-button"]').exists()).toBe(false)
+  })
+
+  it('jumps straight to the target view when reduced motion is requested', async () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })))
+    const wrapper = mountPlayer()
+
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    expect(wrapper.find('[data-test="fullscreen-vinyl"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="fullscreen-artwork-button"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.get('[data-test="fullscreen-vinyl"]').trigger('click')
+    expect(wrapper.find('[data-test="fullscreen-artwork-button"]').exists()).toBe(false)
+  })
+
+  it('shows a pointer cursor on the disc and transitions its size like the cover', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPlayer()
+    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    await advance(450)
+
+    expect(wrapper.get('[data-test="fullscreen-vinyl"]').classes()).toContain('cursor-pointer')
+    expect(fullScreenPlayerSource).toMatch(/width 700ms cubic-bezier\(0\.4, 0, 0\.2, 1\)/)
+    expect(fullScreenPlayerSource).toMatch(/height 700ms cubic-bezier\(0\.4, 0, 0\.2, 1\)/)
   })
 
   it('spins the disc only while playing', async () => {
+    vi.useFakeTimers()
     const wrapper = mountPlayer()
-    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
+    await enterVinyl(wrapper)
     const disc = () => wrapper.get('.fullscreen-vinyl-disc')
     expect(disc().classes()).toContain('is-playing')
 
@@ -434,16 +590,46 @@ describe('FullScreenPlayer', () => {
     expect(wrapper.get('[data-test="artwork"]').attributes('style')).toContain('var(--fullscreen-artwork-size)')
   })
 
-  it('keeps a fixed stage size and clickable disc after switching modes', async () => {
+  it('center-aligns the cover and the disc on the stage', () => {
     const wrapper = mountPlayer()
-    const stage = wrapper.get('[data-test="fullscreen-artwork-stage"]')
-    const before = stage.attributes('style')
+    const cover = wrapper.get('[data-test="fullscreen-artwork-button"]')
 
-    await wrapper.get('[data-test="fullscreen-artwork-button"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('[data-test="fullscreen-artwork-stage"]').attributes('style')).toBe(before)
+    expect(cover.attributes('style')).toContain('translate(-50%, -50%)')
+    expect(cover.classes()).not.toContain('-translate-y-4')
+    expect(wrapper.get('.fullscreen-vinyl-peek').attributes('style')).toContain('translate(-50%, -50%)')
+  })
+
+  it('shrinks the disc in step with the cover while paused', async () => {
+    const wrapper = mountPlayer()
+    const artwork = () => wrapper.get('[data-test="artwork"]')
+    const peek = () => wrapper.get('.fullscreen-vinyl-peek')
+
+    expect(artwork().attributes('data-paused-scale')).toBe('default')
+    expect(peek().attributes('style')).toContain('scale(1)')
+
+    const store = usePlayerStore()
+    store.status = {
+      ...store.status,
+      playback_state: PlaybackState.PlaybackStatePaused,
+    }
+    await wrapper.vm.$nextTick()
+
+    expect(artwork().attributes('data-paused-scale')).toBe('default')
+    expect(peek().attributes('style')).toContain('scale(0.8)')
+  })
+
+  it('keeps a fixed stage size and clickable disc in every view', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPlayer()
+    const stage = () => wrapper.get('[data-test="fullscreen-artwork-stage"]')
+
+    expect(stage().attributes('style')).toContain('var(--fullscreen-artwork-size)')
+
+    await enterVinyl(wrapper)
+
+    expect(stage().attributes('style')).toContain('var(--fullscreen-artwork-size)')
     const discButton = wrapper.get('[data-test="fullscreen-vinyl"]')
     expect(discButton.classes()).toContain('pointer-events-auto')
-    expect(discButton.attributes('style')).toContain('var(--fullscreen-artwork-size)')
+    expect(discButton.classes()).toContain('absolute')
   })
 })

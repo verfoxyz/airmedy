@@ -37,16 +37,202 @@ const queuePanel = ref<InstanceType<typeof PlayerQueuePanel> | null>(null)
 // Queue panel holds a 50k-track virtual list; keep it mounted after first
 // open (v-show toggle) instead of remounting on every open/close. Lyrics
 // panel mounts fresh on open, but keeps its GPU renderer alive through leave.
-// Vinyl mode belongs to this fullscreen visit: it survives track changes but
-// is reset when the page leaves fullscreen.
-const vinylMode = ref(false)
+// Vinyl view is a three-stop card animation — cover → half → vinyl — that
+// persists across track changes and fullscreen visits through localStorage.
+type VinylView = 'cover' | 'half' | 'vinyl'
+type VinylPhase = 'idle' | 'to-half' | 'to-cover' | 'merge-separate' | 'merge-close' | 'back-start' | 'back-separate' | 'back-close'
+
+const VINYL_VIEW_STORAGE_KEY = 'player:vinylView'
+
+function readVinylView(): VinylView {
+  try {
+    const stored = window.localStorage.getItem(VINYL_VIEW_STORAGE_KEY)
+    if (stored === 'cover' || stored === 'half' || stored === 'vinyl') return stored
+  } catch {
+    // Storage may be unavailable; fall back to the default view.
+  }
+  return 'cover'
+}
+
+const vinylView = ref<VinylView>(readVinylView())
+const vinylPhase = ref<VinylPhase>('idle')
+const vinylAnimating = computed(() => vinylPhase.value !== 'idle')
 const artworkHovered = ref(false)
-watch(() => store.playerMode, (mode) => {
-  if (mode !== 'fullscreen') vinylMode.value = false
+let vinylTimers: number[] = []
+
+function clearVinylTimers() {
+  for (const id of vinylTimers) window.clearTimeout(id)
+  vinylTimers = []
+}
+
+function scheduleVinyl(ms: number, step: () => void) {
+  vinylTimers.push(window.setTimeout(step, ms))
+}
+
+function persistVinylView() {
+  try {
+    window.localStorage.setItem(VINYL_VIEW_STORAGE_KEY, vinylView.value)
+  } catch {
+    // Persistence is best effort; the in-memory view still works.
+  }
+}
+
+function prefersReducedMotion() {
+  return typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+const coverOffset = computed(() => {
+  switch (vinylPhase.value) {
+    case 'to-half': return -25
+    case 'merge-separate':
+    case 'back-separate': return -52
+    case 'to-cover':
+    case 'merge-close':
+    case 'back-start':
+    case 'back-close': return 0
+    default:
+      if (vinylView.value === 'half') return artworkHovered.value ? -45 : -25
+      if (vinylView.value === 'cover') return artworkHovered.value ? -12 : 0
+      return 0
+  }
 })
 
-function toggleVinyl() {
-  vinylMode.value = !vinylMode.value
+const discOffset = computed(() => {
+  switch (vinylPhase.value) {
+    case 'to-half': return 25
+    case 'merge-separate':
+    case 'back-separate': return 52
+    case 'to-cover':
+    case 'merge-close':
+    case 'back-start':
+    case 'back-close': return 0
+    default:
+      if (vinylView.value === 'half') return artworkHovered.value ? 45 : 25
+      if (vinylView.value === 'cover') return artworkHovered.value ? 8 : 0
+      return 0
+  }
+})
+
+const coverScale = computed(() => (
+  vinylPhase.value === 'merge-close' || vinylPhase.value === 'back-start' ? 0.6 : 1
+))
+const coverOpacity = computed(() => (
+  vinylPhase.value === 'merge-close' || vinylPhase.value === 'back-start' ? 0 : 1
+))
+const coverZIndex = computed(() => ([
+  'merge-separate', 'merge-close', 'back-start', 'back-separate',
+] as VinylPhase[]).includes(vinylPhase.value) ? 1 : 2)
+const discZIndex = computed(() => {
+  if (vinylPhase.value !== 'idle') return 2
+  return vinylView.value === 'vinyl' ? 2 : 1
+})
+const discLifted = computed(() => (
+  vinylView.value === 'vinyl' && vinylPhase.value === 'idle' && artworkHovered.value
+))
+const discLift = computed(() => (discLifted.value ? -4 : 0))
+const vinylTransitionMs = computed(() => {
+  switch (vinylPhase.value) {
+    case 'to-half':
+    case 'to-cover': return 450
+    case 'merge-separate': return 300
+    case 'merge-close': return 600
+    case 'back-start': return 0
+    case 'back-separate':
+    case 'back-close': return 450
+    default:
+      if (vinylView.value === 'half') return 300
+      if (vinylView.value === 'vinyl') return 200
+      return 250
+  }
+})
+
+const showCoverCard = computed(() => vinylView.value !== 'vinyl' || vinylPhase.value !== 'idle')
+const showDiscButton = computed(() => vinylView.value !== 'cover')
+const stageStyle = computed<Record<string, string>>(() => ({
+  width: 'var(--fullscreen-artwork-size)',
+  '--vinyl-duration': `${vinylTransitionMs.value}ms`,
+}))
+
+function handleCoverClick() {
+  if (vinylAnimating.value) return
+  clearVinylTimers()
+
+  if (vinylView.value === 'cover') {
+    if (prefersReducedMotion()) {
+      vinylView.value = 'half'
+      persistVinylView()
+      return
+    }
+    vinylPhase.value = 'to-half'
+    scheduleVinyl(450, () => {
+      vinylView.value = 'half'
+      vinylPhase.value = 'idle'
+      persistVinylView()
+    })
+    return
+  }
+
+  if (vinylView.value === 'half') {
+    if (prefersReducedMotion()) {
+      vinylView.value = 'cover'
+      persistVinylView()
+      return
+    }
+    vinylPhase.value = 'to-cover'
+    scheduleVinyl(450, () => {
+      vinylView.value = 'cover'
+      vinylPhase.value = 'idle'
+      persistVinylView()
+    })
+  }
+}
+
+function handleDiscClick() {
+  if (vinylAnimating.value) return
+  clearVinylTimers()
+
+  if (vinylView.value === 'half') {
+    if (prefersReducedMotion()) {
+      vinylView.value = 'vinyl'
+      persistVinylView()
+      return
+    }
+    vinylPhase.value = 'merge-separate'
+    scheduleVinyl(300, () => {
+      vinylPhase.value = 'merge-close'
+      scheduleVinyl(600, () => {
+        vinylView.value = 'vinyl'
+        vinylPhase.value = 'idle'
+        persistVinylView()
+      })
+    })
+    return
+  }
+
+  if (vinylView.value === 'vinyl') {
+    if (prefersReducedMotion()) {
+      vinylView.value = 'cover'
+      persistVinylView()
+      return
+    }
+    vinylPhase.value = 'back-start'
+    nextTick(() => {
+      // One deferred tick lets the browser paint the mounted cover before the transition.
+      scheduleVinyl(16, () => {
+        if (vinylPhase.value !== 'back-start') return
+        vinylPhase.value = 'back-separate'
+        scheduleVinyl(450, () => {
+          vinylPhase.value = 'back-close'
+          scheduleVinyl(450, () => {
+            vinylView.value = 'cover'
+            vinylPhase.value = 'idle'
+            persistVinylView()
+          })
+        })
+      })
+    })
+  }
 }
 
 const hasOpenedQueue = ref(store.isQueueOpen)
@@ -137,6 +323,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown)
+  clearVinylTimers()
 })
 </script>
 
@@ -185,68 +372,70 @@ onUnmounted(() => {
             class="fullscreen-player-motion absolute inset-y-0 left-0 w-1/2 flex flex-col items-center justify-center transform-gpu"
             :class="showRightColumn ? 'translate-x-0' : 'translate-x-1/2'">
             <div class="flex flex-col items-center justify-center gap-[clamp(0.75rem,2.5vh,1.5rem)] w-full max-w-lg min-h-0">
-              <!-- Artwork ↔ vinyl: hover peeks the disc, click switches views -->
+              <!-- Cover ↔ vinyl cards: cover → half → vinyl, persisted per user -->
               <div
                 class="relative mx-auto flex aspect-square items-center justify-center"
-                :style="{ width: 'var(--fullscreen-artwork-size)' }"
+                :style="stageStyle"
                 data-test="fullscreen-artwork-stage"
                 @mouseenter="artworkHovered = true"
                 @mouseleave="artworkHovered = false"
               >
                 <div
-                  class="fullscreen-vinyl-peek pointer-events-none absolute left-1/2 top-1/2 flex items-center justify-center"
-                  :class="vinylMode ? 'opacity-100' : artworkHovered ? 'opacity-100' : 'opacity-0'"
+                  class="fullscreen-vinyl-peek fullscreen-vinyl-card pointer-events-none absolute left-1/2 top-1/2 flex items-center justify-center"
                   :style="{
-                    transform: `translate(-50%, -50%) translateX(${!vinylMode && artworkHovered ? '8%' : '0'})`,
+                    transform: `translate(-50%, -50%) translateX(${discOffset}%) translateY(${discLift}px) scale(${store.isPlaying ? 1 : 0.8})`,
+                    zIndex: discZIndex,
                   }"
-                  aria-hidden="true"
                 >
                   <div
                     class="fullscreen-vinyl-disc"
-                    :class="store.isPlaying ? 'is-playing' : 'is-paused'"
+                    :class="[store.isPlaying ? 'is-playing' : 'is-paused', { 'is-lifted': discLifted }]"
+                    aria-hidden="true"
                   >
                     <img v-if="store.artworkUrl" :src="store.artworkUrl" class="fullscreen-vinyl-label" :alt="trackTitle" />
                     <div v-else class="fullscreen-vinyl-label fullscreen-vinyl-label-placeholder" />
                   </div>
+                  <button
+                    v-if="showDiscButton"
+                    type="button"
+                    role="button"
+                    :aria-pressed="vinylView !== 'cover'"
+                    :aria-label="t('player.vinyl_view')"
+                    data-test="fullscreen-vinyl"
+                    data-fullscreen-player-interactive="true"
+                    class="absolute inset-0 z-10 rounded-full bg-transparent cursor-pointer pointer-events-auto focus-visible:outline-2 focus-visible:outline-primary"
+                    @click="handleDiscClick"
+                    @keydown.enter.prevent="handleDiscClick"
+                    @keydown.space.prevent="handleDiscClick"
+                    @contextmenu.prevent.stop="openContextMenu"
+                  />
                 </div>
 
                 <button
-                  v-show="!vinylMode"
+                  v-if="showCoverCard"
                   type="button"
                   role="button"
-                  :aria-pressed="vinylMode"
+                  :aria-pressed="vinylView !== 'cover'"
                   :aria-label="t('player.cover_view')"
                   data-test="fullscreen-artwork-button"
                   data-fullscreen-player-interactive="true"
-                  class="relative z-10 transition-transform duration-[250ms] ease-out focus-visible:outline-2 focus-visible:outline-primary"
-                  :class="artworkHovered ? '-translate-x-[12%]' : ''"
-                  @click="toggleVinyl"
-                  @keydown.enter.prevent="toggleVinyl"
-                  @keydown.space.prevent="toggleVinyl"
+                  class="fullscreen-cover-card fullscreen-vinyl-card absolute left-1/2 top-1/2 focus-visible:outline-2 focus-visible:outline-primary"
+                  :style="{
+                    transform: `translate(-50%, -50%) translateX(${coverOffset}%) scale(${coverScale})`,
+                    opacity: coverOpacity,
+                    zIndex: coverZIndex,
+                  }"
+                  @click="handleCoverClick"
+                  @keydown.enter.prevent="handleCoverClick"
+                  @keydown.space.prevent="handleCoverClick"
                   @contextmenu.prevent.stop="openContextMenu"
                 >
                   <PlayerArtwork :artwork-url="store.artworkUrl" :track-title="trackTitle" :is-playing="store.isPlaying"
                     :crossfade="artworkCrossfade"
                     :max-size="24"
                     size-var="--fullscreen-artwork-size"
-                    class="-translate-y-4 cursor-pointer" />
+                    class="cursor-pointer" />
                 </button>
-
-                <button
-                  v-show="vinylMode"
-                  type="button"
-                  role="button"
-                  :aria-pressed="vinylMode"
-                  :aria-label="t('player.vinyl_view')"
-                  data-test="fullscreen-vinyl"
-                  data-fullscreen-player-interactive="true"
-                  class="absolute left-1/2 top-1/2 z-10 aspect-square -translate-x-1/2 -translate-y-1/2 bg-transparent focus-visible:outline-2 focus-visible:outline-primary pointer-events-auto"
-                  :style="{ width: 'var(--fullscreen-artwork-size)' }"
-                  @click="toggleVinyl"
-                  @keydown.enter.prevent="toggleVinyl"
-                  @keydown.space.prevent="toggleVinyl"
-                  @contextmenu.prevent.stop="openContextMenu"
-                /> 
               </div>
 
               <!-- Track info -->
@@ -334,8 +523,13 @@ onUnmounted(() => {
   will-change: translate, opacity;
 }
 
-.fullscreen-vinyl-peek {
-  transition: opacity 250ms ease-out, translate 250ms ease-out;
+/* Card motion runs on the compositor; the view state machine supplies the duration. */
+.fullscreen-vinyl-card {
+  transition:
+    transform var(--vinyl-duration, 450ms) cubic-bezier(0.4, 0, 0.2, 1),
+    opacity var(--vinyl-duration, 450ms) linear,
+    box-shadow 200ms ease-out;
+  will-change: transform, opacity;
 }
 
 .fullscreen-vinyl-disc {
@@ -348,7 +542,17 @@ onUnmounted(() => {
     repeating-radial-gradient(circle at center, var(--vinyl-groove) 0 1px, transparent 1px 5px),
     radial-gradient(circle at 35% 30%, var(--vinyl-highlight), var(--vinyl-base) 72%);
   box-shadow: 0 0 0 1px var(--vinyl-groove), 0 18px 50px var(--vinyl-shadow);
+  /* Match PlayerArtwork's 700ms height transition so window resizes stay in step. */
+  transition:
+    box-shadow 200ms ease-out,
+    width 700ms cubic-bezier(0.4, 0, 0.2, 1),
+    height 700ms cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
+}
+
+/* Vinyl view hover only lifts the disc; no horizontal motion. */
+.fullscreen-vinyl-disc.is-lifted {
+  box-shadow: 0 0 0 1px var(--vinyl-groove), 0 26px 64px var(--vinyl-shadow);
 }
 
 .fullscreen-vinyl-disc {
@@ -381,7 +585,8 @@ onUnmounted(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .fullscreen-vinyl-disc { animation: none; }
-  .fullscreen-vinyl-peek { transition: none; }
+  .fullscreen-vinyl-card { transition: none; }
+  .fullscreen-vinyl-disc { transition: none; }
 }
 
 </style>

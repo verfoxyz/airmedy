@@ -63,4 +63,28 @@ describe('PlayerArtwork', () => {
     expect(wrapper.findAll('img')).toHaveLength(1)
     expect(wrapper.find('.artwork-crossfade-incoming').exists()).toBe(false)
   })
+
+  it('scales the cover down while paused by default', () => {
+    const wrapper = mount(PlayerArtwork, {
+      props: { artworkUrl: '/artwork/current.jpg', trackTitle: 'Track', isPlaying: false },
+      global: {
+        stubs: { LazyImg: { props: ['src'], template: '<img :src="src" />' } },
+      },
+    })
+
+    expect(wrapper.classes()).toContain('scale-[0.80]')
+    expect(wrapper.classes()).not.toContain('scale-100')
+  })
+
+  it('keeps the cover at full scale while paused when pausedScale is off', () => {
+    const wrapper = mount(PlayerArtwork, {
+      props: { artworkUrl: '/artwork/current.jpg', trackTitle: 'Track', isPlaying: false, pausedScale: false },
+      global: {
+        stubs: { LazyImg: { props: ['src'], template: '<img :src="src" />' } },
+      },
+    })
+
+    expect(wrapper.classes()).toContain('scale-100')
+    expect(wrapper.classes()).not.toContain('scale-[0.80]')
+  })
 })

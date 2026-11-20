@@ -1,6 +1,6 @@
 # Bug：全屏唱片缺少手型光标、窗口缩放时封面与唱片尺寸不同步
 
-> 状态：待开工
+> 状态：✅ 已完成（唱片按钮加 `cursor-pointer`；`.fullscreen-vinyl-disc` 增加 700ms 同曲线宽高过渡，与封面同步；Vue 测试覆盖光标、过渡声明与旋转回归）
 > 关联：`fullscreen-vinyl.md`、`fullscreen-vinyl-cards.md`
 
 ---

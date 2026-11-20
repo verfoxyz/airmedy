@@ -4,7 +4,7 @@ import { onUnmounted, ref, watch } from 'vue'
 import LazyImg from '@/components/LazyImg.vue'
 import type { ArtworkCrossfadeState } from '@/stores/player'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   artworkUrl?: string | null
   trackTitle: string
   isPlaying: boolean
@@ -12,7 +12,11 @@ const props = defineProps<{
   maxSize?: 20 | 24
   /** Optional CSS custom property that overrides the height for a host layout. */
   sizeVar?: string
-}>()
+  /** Scale the cover down while paused; fullscreen disables it to match the disc. */
+  pausedScale?: boolean
+}>(), {
+  pausedScale: true,
+})
 
 const outgoingOpacity = ref(1)
 const incomingOpacity = ref(0)
@@ -60,7 +64,7 @@ onUnmounted(stopCrossfadeAnimation)
   <div
     class="relative rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] overflow-hidden flex-shrink-0 ring-1 ring-white/8 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] aspect-square w-auto"
     :class="[
-      isPlaying ? 'scale-100' : 'scale-[0.80]',
+      isPlaying || !pausedScale ? 'scale-100' : 'scale-[0.80]',
       maxSize === 20 ? 'h-[clamp(8rem,34vh,20rem)]' : 'h-[clamp(8rem,40vh,24rem)]',
     ]"
     :style="sizeVar ? { height: `var(${sizeVar})` } : undefined">
