@@ -1,6 +1,7 @@
 # Bug：从云端下载的曲目丢封面（搜索页有缩略图，入库后无封面）
 
-> 状态：待开工
+> 状态：✅ 已完成（2026-11-20）
+> 完成内容：封面命中后异步回填（`domain.TrackCoverIndex` + `LibraryService.AttachCoverByIdentity`，由 `CatalogService` 的三条封面响应路径触发）；`tracks`/`albums` upsert 改为 `COALESCE`；promote 缺字节记 INFO。自动测试见 `internal/infra/sqlite/track_cover_repository_test.go`、`internal/app/catalog/cover_backfill_test.go`、`internal/app/library/cover_backfill_test.go`。
 > 复现：搜索页 → 云端结果加入歌单 → 自动下载 → 曲目下载完成、文件本身无内嵌封面 → 库中该曲目/专辑无封面
 > 关联：`download`/`merge`、`covercache`、`fix-dislike-covers.md`（同类封面问题）
 
@@ -41,6 +42,18 @@
 
 - `ensurePromotedArtwork` 取不到字节时记 INFO（`promote: cover not cached yet`），便于排查；
 - 回填成功记 INFO（`cover: attached to local track`）。
+
+### 3.4 启动回填（补齐历史行）
+
+事件驱动回填只在「同一 provider+external_id 的云端封面再次被请求」时触发；已入库的行不会再请求云端封面，因此历史缺图行不会自动补上。
+
+- 应用启动后（延迟 ~3s，避开首屏加载）后台执行一次回填：
+  - 查询 `tracks.provider != '' AND tracks.external_id != '' AND (artwork_key IS NULL OR artwork_key = '')`；
+  - 按 `(provider, external_id)` 去重，逐个调用 `BytesForIdentity` + `AttachCoverByIdentity`；
+  - 全局限速（如每秒 5 个），失败只记 WARN，不重试；
+  - 回填成功的行广播 `track.updated` / artwork 变更事件，让列表即时刷新。
+- 只跑一次（同一进程内），不阻塞启动、不阻塞播放；
+- 用户手动点「获取封面」时同样调用该路径（单行）。
 
 ## 4. 测试
 
