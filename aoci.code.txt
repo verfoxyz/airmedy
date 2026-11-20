@@ -55,10 +55,10 @@ README.md[SG8M]: F:架构契约：Wails v3 + Vue 3 分层、infra→app→domain
 README.md[SU7M]: F:封面缓存契约：内容寻址 key、sm/md 变体、调色板提取、artist 三来源解析与孤儿清理 | R:code:internal/infra/artwork/cache.go, code:internal/domain/artwork.go, code:internal/infra/wails/assets.go | A:ArtworkCache, ResolveArtworkKey, ShouldFetchOnline | S:key 是原始字节的 sha256，清理可安全重跑；artist 的 manual/local/online 各存一列、只在读取时解析优先级，写入时不得互相覆盖
 
 ===/<repository>/catalog/database/===
-README.md[SD8L]: F:SQLite 与 golang-migrate 契约：规范化表、junction、单行状态表、索引、LexoRank 排序与确定性 ID | R:code:internal/infra/sqlite/sqlite.go | A:Full Schema, PlaylistRepository, ID Generation | S:每次 schema 变更必须带 down 路径；迁移测试固定版本；实体 ID 由 seed 的 MD5 派生，不可改为随机值
+README.md[SD8L]: F:SQLite 与 golang-migrate 契约：规范化表、junction、单行状态表、索引、LexoRank 排序与确定性 ID | R:code:internal/infra/sqlite/sqlite.go | A:Full Schema, PlaylistRepository, ID Generation | S:每次 schema 变更必须带 down 路径；迁移测试固定版本；实体 ID 由 seed 的 MD5 派生，不可改为随机值；曲目与专辑 upsert 遇空 artwork_key 不清空已有值
 
 ===/<repository>/catalog/download/===
-README.md[SW8L]: F:远程曲目到本地文件的下载契约：media_requests 幂等、单 track 单 active job、重试与质量回退、finalize 和合并 | R:code:internal/domain/download.go, code:internal/infra/downloader/downloader.go | A:ClassifyDownloadError, Execute, CatalogRowStates | S:每次重试必须重新解析 stream URL；availability=ready 的行必须有真实 path；合并时 identity、lyrics 与 artwork 必须跟随 survivor，否则曲目不可播放
+README.md[SW8L]: F:远程曲目到本地文件的下载契约：media_requests 幂等、单 track 单 active job、重试与质量回退、finalize 和合并，含封面兜底、晚到回填与启动补扫 | R:code:internal/domain/download.go, code:internal/infra/downloader/downloader.go, code:internal/app/catalog/cover_backfill.go | A:ClassifyDownloadError, Execute, CatalogRowStates | S:每次重试必须重新解析 stream URL；availability=ready 的行必须有真实 path；合并时 identity、lyrics 与 artwork 必须跟随 survivor；封面晚到时由封面响应异步回填，启动后再按 identity 补扫一次，重扫空值不得清空 artwork_key
 
 ===/<repository>/catalog/equalizer/===
 README.md[SU6M]: F:10 段 EQ 契约：预设 key、全局 preamp 与 stereo width、EQController 可选接口及平台实现差异 | R:code:internal/app/eq/eq_service.go, code:internal/infra/sqlite/eq_repository.go, code:internal/domain/audio.go | A:EQService, SeedDefaults, SetEnabled | S:macOS 必须逐 band bypass，不能 bypass 整个 Audio Unit，否则会连带静音 Normalization 的 globalGain；preamp 与 normalization gain 是两个独立值
@@ -70,7 +70,7 @@ README.md[SG7M]: F:pnpm+Turbo monorepo 契约：workspace 布局、@airmedy/ui �
 README.md[SB8M]: F:音乐库管理契约：周期扫描 watched 文件夹、导入音频、实体归一化与搜索索引同步 | R:code:internal/app/library/service.go, code:internal/infra/wails/library_service.go | A:SyncLibrary, SyncFolder, ImportFile | S:不做实时文件监听，变更由周期扫描发现；分隔符变化后必须先落 signature 再 ReindexAll，否则重扫与重建不一致
 
 ===/<repository>/catalog/lyrics/===
-README.md[SU8L]: F:歌词契约：本地 .lrc/.txt、子目录与专用文件夹、内嵌标签、lrclib/KuGou 以及插件 lyric.fetch 的解析与降级 | R:code:internal/app/lyrics/lyrics_service.go, code:internal/infra/lyrics/local.go, code:internal/infra/lyrics/lrclib.go | A:ResolveLyrics, HasLocalLyrics, SaveLyricsFile | S:翻译单独存 translation_content，绝不拼接进 content；插件歌词必须带时间轴，缺失即按失败回退内置 provider
+README.md[SU8L]: F:歌词契约：本地 .lrc/.txt、子目录与专用文件夹、内嵌标签、lrclib/KuGou 以及插件 lyric.fetch 的解析与降级，含抽屉与全屏共用的次行模式 | R:code:internal/app/lyrics/lyrics_service.go, code:internal/infra/lyrics/local.go, code:internal/infra/lyrics/lrclib.go | A:ResolveLyrics, HasLocalLyrics, SaveLyricsFile | S:翻译单独存 translation_content，绝不拼接进 content；插件歌词必须带时间轴，缺失即按失败回退内置 provider；抽屉与全屏共用同一三选一次行模式，模式互斥，不可满足项置灰且不覆盖偏好
 
 ===/<repository>/catalog/metadata/===
 README.md[SD8M]: F:标签读写契约：TagLib 提取与写入、FLAC 原生元数据块写入、字符串归一化、分隔符拆分与实体派生 | R:code:internal/infra/metadata/taglib.go, code:internal/infra/metadata/flac.go, code:internal/domain/metadata_processing.go | A:Extract, WriteMetadata, SplitNames | S:FLAC 必须走 flac.go 重写元数据区，绝不能用 TagLib 写 ID3 帧，否则帧会落进音频负载并破坏后续解码；无标题时回退文件名
@@ -103,7 +103,7 @@ README.md[SC7M]: F:应用设置契约：单行 app_settings 的强类型模型�
 README.md[SN8M]: F:桌面到移动端库同步 v1：桌面不可变计划、MQTT 请求与回执、局域网 HTTP 资源拉取与 Ed25519 签名 | R:code:internal/app/mobilesync/service.go, code:internal/infra/wails/mobile_library_sync_service.go | A:library.sync.request, library.sync.receipt, /mobile-sync/v1/plans | S:只有最终 complete 回执才结束计划；移动端必须在原子应用完成后才删旧镜像；签名输入是 signature 置空的紧凑 JSON
 
 ===/<repository>/catalog/ui/===
-README.md[SU8L]: F:前端 UI 契约：Vue 3 加 Vite 加 Tailwind v4 加 Pinia、哈希路由、搜索页、主题变量、虚拟列表与设置面板 | R:code:frontend/src/stores/search.ts, code:frontend/src/components/catalog/CatalogResults.vue | A:SearchView, TrackTable, MainLayout | S:颜色只能来自主题 token；轨道列表必须虚拟滚动；本地与云端搜索各用独立 store，切模式不能显示旧关键词的结果；Last.fm 刷新以 match_key 差集判定 changed 并据此播放动画
+README.md[SU8L]: F:前端 UI 契约：Vue 3 加 Vite 加 Tailwind v4 加 Pinia、哈希路由、搜索页与云端行右键菜单、歌词次行控件、主题变量、虚拟列表与设置面板 | R:code:frontend/src/stores/search.ts, code:frontend/src/components/catalog/CatalogResults.vue | A:SearchView, TrackTable, MainLayout | S:颜色只能来自主题 token；轨道列表必须虚拟滚动；本地与云端搜索各用独立 store，切模式不能显示旧关键词的结果；云端行菜单与行内按钮共用同一批处理函数，不可用项置灰不隐藏；ContextMenu 以点击外部、Escape 与外部滚动关闭
 
 ===/<repository>/docs/===
 README.md[SG5T]: F:docs 目录索引：记录尚未实现的插件接口决策与 Windows 构建的实机约束 | R:- | A:- | S:本文内容均为实机验证事实，变更时原位更新，不在旧结论下追加更正
@@ -121,6 +121,7 @@ fix-in-library-badge.md[SQ5S]: F:已完成修复记录：本地曲目 availabili
 row-task-state.md[SU4S]: F:已完成任务规格：搜索行只保留已在库中与已创建任务两个 chip，saved 行不显示 chip | R:- | A:- | S:下载与提升不再区分，排队或执行中统一显示已创建任务；12 语言文案必须同步
 source-order-controls.md[SC4S]: F:已完成规格：搜索源启停开关与拖拽排序，停用源保留在顺序中 | R:- | A:- | S:停用列表是负列表，新源默认启用；停用与顺序是两个字段，保存时必须分别写入避免互相覆盖
 source-order.md[SC4T]: F:已完成规格：搜索源顺序可配置，影响跨源 tie-break、匹配优先级与源按钮顺序 | R:- | A:- | S:顺序只影响 tie-break 与源选择，不改变单源内相关度；未知或缺失 provider 在一次读取时清洗
+cloud-row-menu.md[SU5T]: F:云端搜索结果行右键菜单任务书与实现记录：固定菜单项、置灰规则、emit 复用与测试验收 | R:code:frontend/src/components/catalog/CatalogResults.vue, code:frontend/src/components/ContextMenu.vue, code:frontend/src/views/SearchView.vue | A:buildRowMenuItems, openRowMenu | S:不可用项置灰不隐藏；动作复用行内按钮的 emit；插件契约无网页 URL，「复制来源」复制 provider/external_id
 
 ===/<repository>/docs/specs/cloud-search-paging/===
 fix-single-source-hasmore.md[SQ4T]: F:已完成修复记录：单源搜索因宿主只用窗口切片判断 hasMore 而没有加载更多 | R:- | A:- | S:hasMore 必须并入选中源的 HasMore，并在 offset+limit≥100 时强制 false；未选中源不计入
@@ -196,6 +197,7 @@ task-row-label.md[SU4T]: F:已完成修复记录：合并后的下载行只显�
 
 ===/<repository>/docs/specs/lyrics/===
 fix-krc-tags.md[SQ4T]: F:已完成修复记录：酷我 KRC 行内标签漏进歌词文本，useLyrics 增加 KRC 逐字解析并在 cleanText 同时清理两类标签 | R:- | A:useLyrics | S:时长非正用下一标签或下一行作 end；解析失败走纯文本兜底，绝不显示原始标签；不支持括号变体
+fullscreen-secondary-mode.md[SU5S]: F:全屏歌词三选一次行任务书与实现记录：数据传递、共用组合函数与控件、置灰与键盘规则 | R:code:frontend/src/composables/useLyricsSecondary.ts, code:frontend/src/components/lyrics/LyricsSecondaryControl.vue, code:frontend/src/components/PlayerLyrics.vue | A:useLyricsSecondary, LyricsSecondaryControl | S:三选一模式互斥且持久化；不可用项置灰不隐藏；全屏面板接收完整 Lyric 以取得 translation_content
 
 ===/<repository>/docs/specs/network-proxy/===
 spec.md[SN5S]: F:待开工规格：宿主出站 HTTP 代理支持 off/system/custom 三档，custom 按域名或 IP 或 CIDR 首条命中规则选代理，改造 9 处自建 client | R:- | A:netproxy.Provider, Transport, Client | S:ProxyFromEnvironment 不读 Windows Internet 选项，须自读注册表；本机地址永远直连；插件子进程网络不受本设置影响
@@ -298,7 +300,7 @@ AlbumViewFilter.vue[AU4S]: F:专辑视图过滤下拉：网格与列表切换、
 ArtistCard.vue[AU5S]: F:艺人卡片：manual、local、online 三来源 artwork 客户端解析，支持 card 与 avatar 两种形态及在线拉取 | R:- | A:resolvedKey, maybeFetchOnline, subscribeGlobal | S:三来源各存一列只在读取时定优先级，写入不互相覆盖；在线关闭时即使有缓存也不回退；仅在会显示且未缓存时触发 GetArtistArtwork；offGlobal 在 onUnmounted 释放
 ComposerCard.vue[AU2T]: F:作曲者卡片：PenTool 占位图与名称，点击发出 id | R:- | A:- | S:封面为占位图无真实封面；空名回退 library.unknown_composer
 ConfirmDialog.vue[AU4T]: F:通用确认对话框：基于 @airmedy/ui 的 Modal，支持 danger 样式与自定义按钮文案 | R:- | A:handleConfirm, handleCancel | S:confirm 必须先于 update:open 发出，否则父组件清空目标后确认丢失
-ContextMenu.vue[AU5S]: F:通用右键菜单：Teleport 到 body，视口边界翻转定位、子菜单悬停展开、禁用与危险与分隔项样式 | R:- | A:handleItemClick, handleMouseEnter | S:定位按 getBoundingClientRect 做视口钳制防溢出；禁用项、分隔项及有子菜单项不触发 action；点击外部遮罩关闭
+ContextMenu.vue[AU5S]: F:通用右键菜单：Teleport 到 body，视口边界翻转定位、子菜单悬停展开、禁用与危险与分隔项样式，以及 Escape 与外部滚动关闭 | R:- | A:handleItemClick, handleMouseEnter, onKeydown, onScroll | S:定位按 getBoundingClientRect 做视口钳制防溢出；禁用项、分隔项及有子菜单项不触发 action；点击外部遮罩、Escape 或菜单外滚动关闭，子菜单自身滚动不关闭
 CreatePlaylistDialog.vue[AU4T]: F:新建或重命名歌单对话框：基于 @airmedy/ui 的 Modal 与 Input，名称 trim 后确认 | R:- | A:submit | S:空名称不得提交；打开时用 flush:post 重置名称并聚焦 Input；确认文案按是否重命名切换
 CreatePlaylistWithTracksDialog.vue[AU3T]: F:带曲目新建歌单对话框：复用 CreatePlaylistDialog，确认后调用 useCreatePlaylistWithTracks 创建 | R:- | A:handleConfirm | S:仅当 update:open 为 false 时调用 close；名称校验交给基础对话框
 DeleteTrackDialog.vue[AU5S]: F:删除曲目对话框：按本地或 remote 与歌单上下文提供移除成员、删除文件、从库移除三种动作并内联显示错误 | R:- | A:removeFromPlaylist, deleteFile, removeFromLibrary | S:hasLocalFile 按 path 非空且非 remote 协议判定；favorites 无移除成员选项；删除文件走 DeleteTrackFile，remote 走 RemoveTrackFromLibrary；后端错误原文内联展示
@@ -315,22 +317,22 @@ ExportLyricsDialog.vue[AU4T]: F:导出歌词对话框：冲突时覆盖或另存
 FilterDropdown.vue[AU3T]: F:过滤下拉容器：Teleport 到 body 定位，点击外部关闭，resize 重定位 | R:- | A:toggle, close | S:所有 document 与 window 监听须在卸载时移除
 FilterSubmenu.vue[AU3T]: F:过滤子菜单：hover 展开，由 useHoverSubmenuGroup 管理 activeKey | R:- | A:onEnter, onLeave | S:零宽桥接保持 hover 区域连续；disabled 时不进入
 FindLyricsDialog.vue[AU5M]: F:查找歌词对话框：按标题艺人搜索、右侧预览、保存歌词及可选写文件并发布 | R:- | A:search, save, effectiveDuration | S:保存经 PlayerService 发布而非直改 store；播放中用解码器时长
-FullScreenPlayer.vue[AU6L]: F:全屏播放页：封面/唱片三态卡片切换、队列与歌词抽屉、音量与上下文菜单 | R:- | A:handleCoverClick, handleDiscClick, activeTab, handleKeyDown | S:vinylView 持久化 player:vinylView；相位由 vinylPhase 驱动，动画中忽略点击；缩放只加在唱片外层；唱片按钮 cursor-pointer 且宽高过渡 700ms 与封面一致；Escape 退回 sticky
+FullScreenPlayer.vue[AU6L]: F:全屏播放页：封面/唱片三态卡片、队列与歌词抽屉、音量、上下文菜单与歌词次行控件挂载点 | R:- | A:handleCoverClick, handleDiscClick, activeTab, handleKeyDown | S:vinylView 持久化 player:vinylView；相位由 vinylPhase 驱动，动画中忽略点击；缩放只加在唱片外层；唱片按钮 cursor-pointer 且宽高过渡 700ms；Escape 退回 sticky；歌词面板传完整 Lyric，#fullscreen-lyrics-actions 用 w-max 避免三选一控件被缩窄换行
 GroupedAlbumList.vue[AU4S]: F:分组专辑列表：按专辑分组、DynamicScroller 虚拟滚动，组内 TrackTable | R:- | A:groupedAlbums, tableHeight | S:未知专辑排末尾；组内按 disc 与 track 排序；TrackTable 关自身虚拟滚动
 HomeSection.vue[AU4S]: F:首页横向分页区块：按列数分页、滑动切换、播放全部、ResizeObserver 重算 | R:- | A:updateColumns, paginatedItems | S:每页两行；ResizeObserver 须 disconnect；分页起点不越界
 KaraokeText.vue[AU3T]: F:逐字歌词文本：按 --word-progress 用渐变裁剪显示已唱与未唱 | R:- | A:progress | S:end 等于 start 的整字按位置跳变；未唱部分继承行色
 LazyImg.vue[AU3T]: F:懒加载图片：loading 为 lazy、解码异步，加载失败追加 retry 参数重试一次 | R:- | A:imageSrc | S:src 变化时清除重试标记；仅重试一次
 LivingArtworkBackground.vue[AU5M]: F:动态封面背景：ogl WebGL 着色器生成流动渐变，主题色驱动与交叉淡入 | R:- | A:colorsFromTheme, render | S:降采样绘制、30fps 上限；卸载须取消 rAF、断 ResizeObserver 并 loseContext
-LyricsDrawer.vue[AU5M]: F:歌词抽屉：同步与纯文本视图、翻译与罗马音副行、自动滚动与点行跳转 | R:- | A:scheduleScrollToActive, mode | S:用户选择不可满足时降级显示但不覆盖设置；抽屉 CSS 隐藏非卸载，需恢复跟随
+LyricsDrawer.vue[AU5M]: F:歌词抽屉：同步与纯文本视图、翻译与罗马音副行、自动滚动与点行跳转 | R:code:frontend/src/composables/useLyricsSecondary.ts, code:frontend/src/components/lyrics/LyricsSecondaryControl.vue | A:scheduleScrollToActive, useLyricsSecondary | S:用户选择不可满足时降级显示但不覆盖设置；抽屉 CSS 隐藏非卸载，需恢复跟随；次行控件与全屏同一实现
 MetadataEditDialog.vue[AU5M]: F:编辑元数据对话框：info 与 lyrics 两标签、封面选取转 JPEG、保存更新并发事件 | R:- | A:onFileChange, save | S:选取封面转 JPEG 0.9；ObjectURL 须 revokeObjectURL；保留 meta_content
 MiniPlayer.vue[AU3T]: F:迷你底栏：封面、曲名艺人跑马灯、播放与下一首、时间及展开按钮 | R:- | A:- | S:点击封面开歌曲信息；交叉淡入用 plus-lighter 混合
 MiniPlayerFloating.vue[AU6L]: F:悬浮迷你窗：封面铺满、悬停控件、置顶、歌词与队列面板、音量与罗马音 | R:- | A:togglePanel, toggleAlwaysOnTop | S:置顶状态由 Go 端恢复；blur 隐藏控件；音量定时器与 rAF 须清理
 MiniPlayerLyrics.vue[AU5S]: F:迷你窗歌词：同步与纯文本视图、自动滚动与点行跳转 | R:- | A:scrollToActive, seekAndResume | S:位置按相对容器测量（换行多）；ResizeObserver 与 rAF 须清理
 MobilePairingDialog.vue[AU3T]: F:移动配对确认框：显示设备名、平台与指纹，接受或拒绝配对请求 | R:- | A:- | S:关闭即拒绝；响应中禁用按钮
 MoodHeatmap.vue[AU5M]: F:心情热力图：SVG 密度网格、单色阶、象限刷选与能量舞曲范围滑块 | R:- | A:rampColor, cellRectY | S:y 为零的最低能量绘在底部；零计数透明；单色阶不用彩虹
-PlainLyricsView.vue[AU3T]: F:纯文本歌词视图：无时间轴逐行显示，附未同步提示与副行 | R:- | A:- | S:明确提示未同步，避免看似卡住
+PlainLyricsView.vue[AU3T]: F:纯文本歌词视图：无时间轴逐行显示，附未同步提示与副行 | R:- | A:- | S:明确提示未同步，避免看似卡住；副行只看 secondary，不回退行内文本
 PlayerFooter.vue[AU6M]: F:播放底栏：封面曲名、播放控制、进度条或失败重试、音量、歌词队列、画中画与更多信息 | R:- | A:dislikeCurrent, openQuickSettingsMenu | S:封面左键进全屏、右键菜单；失败重试仅重解析不换源；dislike 跳过即使写入失败
-PlayerLyrics.vue[AU4T]: F:播放器歌词视图：加载骨架、空态、同步与纯文本切换、罗马音传送 | R:- | A:- | S:罗马音开关 Teleport 到 fullscreen-lyrics-actions
+PlayerLyrics.vue[AU4T]: F:播放器歌词视图：加载骨架、空态、同步与纯文本切换、次行模式与工具栏控件 | R:- | A:- | S:接收完整 Lyric；次行控件 Teleport 到 #fullscreen-lyrics-actions
 PlaylistArtwork.vue[AU4T]: F:歌单封面：自定义 key 或最多 4 张曲目封面拼图，否则星标或列表图标 | R:- | A:playlistArtworks | S:收藏虚拟歌单用星标；取前 4 个不同 key
 PlaylistCard.vue[AU3T]: F:歌单卡片：PlaylistArtwork、名称与类型标签，点击与右键发事件 | R:- | A:- | S:智能歌单显示 smart_playlist 文案
 PlaylistGrid.vue[AU4T]: F:歌单网格：VirtualizedGrid 渲染 PlaylistCard，接导航与右键菜单 | R:- | A:onContextMenu | S:右键菜单回调透传重命名、编辑规则与删除
@@ -350,7 +352,7 @@ SmartPlaylistDialog.vue[AB6M]: F:智能歌单对话框：筛选与心情两 tab�
 SortIcon.vue[AU3T]: F:排序方向图标：激活时按 asc 或 desc 显示上下箭头，否则双向箭头 | R:- | A:- | S:非激活传 dir=null 显示双向箭头；纯展示不可点
 SortableHeaderCell.vue[AU3T]: F:可排序表头单元：包裹内容与排序图标，激活时 primary 高亮 | R:- | A:- | S:点击发 click；图标 dir 仅在 active 时传入
 StickyDetailBar.vue[AU5S]: F:详情页悬浮工具栏：标题滚出后接管，含返回播放随机更多与搜索 | R:- | A:observe | S:observer root 用页面滚动容器非 window；卸载 disconnect
-SyncedLyricsView.vue[AU6S]: F:同步歌词视图：逐行高亮与跟随滚动，GPU canvas 渲染降级到 DOM | R:- | A:useGpuLyrics, scheduleScrollToActive | S:GPU 就绪时 DOM 行透明由 canvas 绘制；切歌重置行引用
+SyncedLyricsView.vue[AU6S]: F:同步歌词视图：逐行高亮与跟随滚动，GPU canvas 渲染降级到 DOM | R:- | A:useGpuLyrics, scheduleScrollToActive | S:GPU 就绪时 DOM 行透明由 canvas 绘制；切歌重置行引用；副行只渲染 secondary 数组，不回退行内翻译
 TrackCard.vue[AU4T]: F:曲目卡片：封面或专辑封面回退、标题、艺人与专辑，含播放与右键 | R:- | A:- | S:无封面用 Music 占位；艺人无 id 不触发 artist-click
 TrackContextMenu.vue[AU5T]: F:曲目右键菜单宿主：单曲或多选菜单，编辑时挂载 MetadataEditDialog | R:- | A:open, openMulti, close | S:菜单项由 useTrackContextMenu 构建；经 ref expose 三个方法
 TrackInfoDrawer.vue[AU5S]: F:曲目详情抽屉：封面、音质徽章与元数据列表，按 identity 解析远端封面 | R:- | A:artworkUrl, qualityBadge | S:抽屉不跟随播放只显示打开时曲目；远端封面先 artwork_key 再按身份解析
@@ -363,7 +365,7 @@ ViewHeader.vue[AU4T]: F:通用页头：标题、搜索框与 actions 插槽，�
 VirtualizedGrid.vue[AC6S]: F:虚拟网格：按容器宽度算列数，RecycleScroller 按行渲染，宽度变化锚定可见项 | R:- | A:updateColumns, rows | S:ResizeObserver 须 disconnect；行 key 用稳定序号保 DOM 复用；返回恢复滚动
 
 ===/<repository>/frontend/src/components/catalog/===
-CatalogResults.vue[AB8L]: F:云端搜索结果页：展示合并行与来源筛选，懒加载封面、行状态 chip 与播放收藏加入歌单等动作 | R:- | A:stateKey, canAct, flushCovers | S:封面按 identity 去重且并发上限 4；换页才重置封面状态；下载与提升同显示任务中
+CatalogResults.vue[AB8L]: F:云端搜索结果页：展示合并行与来源筛选，懒加载封面、行状态 chip、行内动作与行右键菜单 | R:- | A:stateKey, canAct, flushCovers, buildRowMenuItems | S:封面按 identity 去重且并发上限 4；换页才重置封面状态；下载与提升同显示任务中；菜单项按 canPlay/canAct 置灰，保存槽在已入库时变为收藏，强制下载只对阻塞行可用
 
 ===/<repository>/frontend/src/components/home/===
 AudioQualityChart.vue[AA5T]: F:音质分布环图：按品质计数渲染 ECharts 甜甜圈，中心显示总数 | R:- | A:chartOption | S:仅注册 PieChart、Tooltip 与 SVG 渲染；tooltip 配色随主题切换
@@ -380,11 +382,11 @@ TopArtistsCarousel.vue[AU5S]: F:热门艺人轮播：分页展示头像与聆听
 TopTrackRow.vue[SU5M]: F:Last.fm 推荐表格行：渲染排名、封面、匹配状态与动作，自身不解析音源 | R:- | A:statusKey, canPlay, canSave | S:默认占位图哈希视为无封面；已在库优先于 remote identity；行高固定 56px 保列对齐
 
 ===/<repository>/frontend/src/components/player/===
-ImmersiveLyricsPanel.vue[AU3T]: F:沉浸歌词面板：左侧半宽容器包裹 LyricsView 并开启罗马音与沉浸模式 | R:- | A:- | S:只透传 seek 与 close；面板定位用容器查询单位
+ImmersiveLyricsPanel.vue[AU3T]: F:沉浸歌词面板：左侧半宽容器包裹 LyricsView 并开启罗马音与沉浸模式 | R:- | A:- | S:只透传 seek/close；定位用容器查询单位；lyrics 为完整 Lyric
 PlayerArtwork.vue[AU4T]: F:播放器封面：按 crossfade 用等功率曲线做新旧图淡入淡出，pausedScale 控制暂停是否缩到 80% | R:- | A:startCrossfadeAnimation | S:切歌按 transitionId 重启动画；卸载取消 rAF；淡入用 plus-lighter 混合；pausedScale 默认 true，全屏沿用默认缩放
 PlayerControlButton.vue[AU3T]: F:播放控制按钮：透传 attrs 的按钮，激活且允许时底部显示指示点 | R:- | A:- | S:指示点仅在 showIndicator 与 active 同真时显示；属性透传按钮
 PlayerFavoriteButton.vue[AU4T]: F:收藏切换按钮：按当前曲目收藏态切换并播放 300ms 动画 | R:- | A:toggleFavorite | S:切歌与卸载都清理动画定时器；切换中禁止重复点击；失败停动画不回滚
-PlayerLyricsPanel.vue[AU3T]: F:歌词面板：全屏右侧浮层包裹 LyricsView，含标题栏与关闭 | R:- | A:- | S:开启罗马音与 dark 样式；只透传 seek 与 close
+PlayerLyricsPanel.vue[AU3T]: F:歌词面板：全屏右侧浮层包裹 LyricsView，含标题栏与关闭 | R:- | A:- | S:开启罗马音与 dark 样式；只透传 seek/close；lyrics 为完整 Lyric
 PlayerPlaybackControls.vue[AU4T]: F:全屏播放控制：随机、上一首、播放暂停、下一首与循环，均发事件 | R:- | A:repeatIcon, repeatActive | S:单曲循环用 Repeat1 图标；自身不改播放状态只发事件
 PlayerQueuePanel.vue[AU5T]: F:全屏队列面板：以 glass 变体 TrackTable 渲染队列，支持拖拽重排与电台状态 | R:- | A:navigate, scrollToCurrentTrack | S:进入全屏外导航前先退回 sticky；simpleMode 无表头；播放轨道发事件不改状态
 PlayerQuickSettingsMenu.vue[AU5S]: F:全屏快捷设置菜单：防休眠、指示点、交叉淡入与 EQ 预设入口 | R:- | A:buildItems, open | S:打开时重载 EQ 预设；跳设置前退回 sticky；交叉淡入开关在 0 与 4 秒间切
@@ -447,6 +449,7 @@ useRomanization.ts[SL5S]: F:先探测歌词是否可罗马字化再转换并缓�
 useRowBackground.ts[SU3T]: F:按行号生成斑马纹背景，区分透明与不透明 | R:- | A:rowBg | S:glass 变体不透明行返回 transparent；斑马纹走主题 token
 useTrackContextMenu.ts[SU6L]: F:构造曲目右键菜单：播放、歌词、下载、电台、收藏与歌单等 | R:- | A:buildMenuItems, buildMultiSelectMenuItems | S:remote 行禁用导出与重下；全屏动作先退回 sticky；异步按结果修正禁用态
 useTrackTableSettings.ts[SC6M]: F:曲目表可见列、顺序、列宽与紧凑模式的模块级设置并持久化 | R:- | A:toggleColumn, setColumnWidth, COLUMNS | S:alwaysVisible 列不可切换；列宽不低于 minWidthPx；四组状态各自持久化
+useLyricsSecondary.ts[AU5S]: F:抽屉与全屏共用的次行组合函数：模式解析、翻译对齐、罗马化可用性、选择与方向键 | R:code:frontend/src/stores/app.ts, code:frontend/src/composables/useRomanization.ts, code:frontend/src/composables/useLyricTranslation.ts | A:useLyricsSecondary, select, navigate | S:存储选择不可满足时回退 none 但不改写；只选 romanization 才启用转换；对齐复用 useLyricTranslation
 
 ===/<repository>/frontend/src/layouts/===
 MainLayout.vue[SA5S]: F:主布局：侧栏、KeepAlive 视图与三个抽屉，按播放模式切换播放器 | R:- | A:onTitlebarDblClick, stopResizing | S:拖拽遮罩 pointer-events-none 不挡按钮；双击空白标题栏切换最大化；侧栏宽度限幅持久化
@@ -520,7 +523,7 @@ MobileLibrarySyncView.vue[AU5M]: F:移动库同步页：按设备与范围选择
 PlaylistDetailView.vue[AU6L]: F:歌单详情：曲目表、悬浮栏、封面与智能规则编辑 | R:- | A:stickyMoreItems | S:哨兵滚出才显示悬浮栏；编辑移出本歌单的曲目；收藏为虚拟歌单
 PlaylistsView.vue[AU5M]: F:歌单列表：网格视图与新建、右键管理 | R:- | A:loadPlaylists | S:收藏有独立 DB 行但不入普通列表；智能歌单禁手工增删；M3U8 导入对话框取消静默
 RecentlyAddedView.vue[AU4T]: F:最近添加：网格展示最近曲目并播放 | R:- | A:loadRecentlyAdded, playTrack | S:取最近 50 首；事件重载静默；播放从被点行开始
-SearchView.vue[AU5M]: F:搜索页：本地与云端结果切换，来源筛选与保存 | R:- | A:- | S:本地与云端用独立 store；切模式不显示旧关键词结果
+SearchView.vue[AU5M]: F:搜索页：本地与云端结果切换、来源筛选、保存、播放、入队与电台 | R:- | A:playResult, queueResult, saveResult, startRadioFromResult | S:本地与云端用独立 store；切模式不显示旧关键词结果；入队先 preparePlayback 再 AppendTracks，与播放共用同一注册路径
 SettingsView.vue[AU5S]: F:设置页：按分类切换各设置面板 | R:- | A:activeCategory | S:lx 源用 plugins-lx 单段分类避免 404；移动同步按路由名判定
 TracksView.vue[AU4S]: F:曲目页：分页加载全部曲目、搜索、排序与右键 | R:- | A:loadTracks, filteredTracks | S:首屏立即加载，余页后台追加；每页 4000 条
 
@@ -546,12 +549,13 @@ module.go[FA5T]: F:应用设置模块的 FX 装配 | R:- | A:Module | S:仅提�
 service.go[AC6M]: F:设置服务：带缓存的设置读写与保存后变更通知 | R:- | A:GetSettings, AddChangeListener | S:缓存用双检锁；同步回调前先复制监听器切片
 
 ===/<repository>/internal/app/catalog/===
-actions.go[AB7L]: F:搜索行动作：注册远程曲目、保存、收藏、加歌单与重下载 | R:- | A:ActionRequest | S:全部经窄端口不 import download；本地命中即复用行不建 remote；forceDownload 才忽略本地行
+actions.go[AB7L]: F:搜索行动作：注册远程曲目、保存、收藏、加歌单与重下载 | R:- | A:ActionRequest, warmCover | S:全部经窄端口不 import download；本地命中即复用行不建 remote；forceDownload 才忽略本地行；封面预热命中后异步交给曲库回填
 match.go[AB6T]: F:严格匹配：按标题、艺人与时长容差筛选同一录音 | R:- | A:MatchTrack, MatchLocalTrack | S:时长容差五秒且双方都大于零才比较；艺人按归一化集合 alias 一跳比对
-module.go[FB5T]: F:目录搜索模块的 FX 装配，绑定窄端口与可选别名库 | R:- | A:Module | S:设置库缺失时取默认值不失败；resolver 在 main.go 绑定，本包不 import stream
+module.go[FB5T]: F:目录搜索模块的 FX 装配，绑定窄端口、可选别名库与封面回填索引 | R:- | A:Module | S:设置库缺失时取默认值不失败；resolver 在 main.go 绑定，本包不 import stream；封面回填端口与索引必须注入，缺失时只跳过补扫
 plugin_adapter.go[AI5M]: F:插件搜索适配器：把声明 catalog.search 的插件变成搜索源 | R:- | A:PluginSources, SearchSources | S:源表取自 describe 不新增协议方法；空 id 的源被跳过；仅运行中的插件可查
 ranking.go[AB6M]: F:多源结果排序：编辑距离加艺人命中加分，跨源同曲合并 | R:- | A:rankMultiSource | S:无 external id 的行被丢弃；并列保留源顺序再源内顺序；合并列表不截断由分页决定
-service.go[AB7L]: F:聚合搜索服务：从多插件源组装排序分页结果并解析行状态 | R:- | A:Service, Search | S:单源超时缩短为十秒以返回部分结果；封面与偏好读缓存在内存；不 import plugin
+service.go[AB7L]: F:聚合搜索服务：从多插件源组装排序分页结果、解析行状态、缓存封面并回填缺图行 | R:- | A:Service, Search, Covers, BackfillCachedCovers | S:单源超时缩短为十秒以返回部分结果；封面与偏好读缓存在内存；不 import plugin；每次封面响应成功后异步回填，启动后由 coverIndex 再补扫一次
+cover_backfill.go[AD5S]: F:封面回填：封面响应命中后异步交给曲库，并在启动后限速补扫所有缺图 identity | R:code:internal/app/catalog/service.go, code:internal/app/library/cover_backfill.go | A:CoverArtworkAttacher, attachCachedCover, BackfillCachedCovers, StartCoverBackfill | S:图片返回不等待写库；启动延迟 3s 跑一次，5 个每秒；失败只 WARN 不重试
 
 ===/<repository>/internal/app/config/===
 config.go[FR6T]: F:数据目录配置：派生插件、数据库、索引与各缓存路径 | R:- | A:NewConfig, Config | S:目录启动时即创建；lx 源目录在插件目录下，升级替换插件不删用户脚本
@@ -568,7 +572,7 @@ media_request_executor.go[AD5M]: F:媒体请求执行：本地曲目检查与已
 merge.go[AD7L]: F:下载合并器：把已完成文件与库中已有行对账并迁移关联 | R:- | A:Merger, mergeM1 | S:remote 行在成功下载后必不存活；M3 同名不同版本只告警不合并；全程单事务
 module.go[FB5S]: F:下载管线的 FX 装配与端口绑定及生命周期 | R:- | A:Module, BindPorts | S:Start 失败只记日志不带停播放器；可选能力缺失用 no-op 适配器
 naming.go[FC4S]: F:下载文件命名：按命名顺序渲染标题与艺人并清洗非法字符 | R:- | A:relativePath | S:文件名分量上限一百二十；Windows 保留设备名被排除；扁平目录无子文件夹
-promote.go[AB5M]: F:把流缓存已下的文件提升为库曲目，复用收尾链不联网 | R:- | A:PromoteCachedFile | S:仅在无播放 session 且播放器未持有该行时调用；幂等，重复返回已入库行不再导入
+promote.go[AB5M]: F:把流缓存已下的文件提升为库曲目，复用收尾链不联网并兜底封面 | R:- | A:PromoteCachedFile, ensurePromotedArtwork | S:仅在无播放 session 且播放器未持有该行时调用；幂等，重复返回已入库行不再导入；缓存无字节只记 INFO 交给回填
 remote_track.go[AD4S]: F:注册在线曲目为库行或返回已存在行 | R:- | A:EnsureRemoteTrack | S:provider 与 external id 必填；(provider,external_id) 部分唯一，并发插入靠重查解决
 service.go[AB8L]: F:下载服务：队列、重试、提升与缓存对账的编排中心 | R:- | A:Service | S:空闲轮询三十秒仅兜底重试；解码时长短于阈值视为误读不采信；依赖经窄端口不 import 其他 app 包
 tasks.go[AD5M]: F:任务页读模型：按媒体请求与缓存 session 汇总任务行 | R:- | A:ListTasks | S:请求是权威不再为下载或提升单列行；标题优先请求快照，合并删行后仍可读；历史留五百条
@@ -617,8 +621,9 @@ artist_artwork.go[AB5S]: F:艺人封面后台 worker：从 Deezer 抓取在线�
 artist_local_image.go[AB6M]: F:本地艺人图片：扫描 artist.jpg/jpeg/png、按目录映射艺人并缓存 | R:- | A:applyLocalArtistImagesForDirs, ScanArtistImages, maybeRescanArtistImages | S:一图映射多艺人视为歧义跳过；升级后按版本只扫一次；来源互不覆盖
 dislike_purge.go[AB6S]: F:不喜欢的文件清除：预览目标数、删除本地与远端曲目并推进播放 | R:- | A:CountDislikeTargets, PurgeDislikeTargets, dislikeTargets | S:删除前先停播并推进；远端与本地走各自删除路径；部分失败返已删数
 search.go[AB5T]: F:本地搜索入口：别名变体扩展、合并去重与结果上限 | R:- | A:SearchService, Search | S:变体失败跳过不影响原查询；合并上限 200；空查询不发请求
-service.go[AB8L]: F:曲库服务：周期扫描导入、实体归一化、索引同步与文件删除 | R:- | A:SyncLibrary, SyncFolder, DeleteTrackFile, ReindexAll | S:不实时监听靠周期扫描；先删文件再删行；批量写索引；分隔符变更先落签名
+service.go[AB8L]: F:曲库服务：周期扫描导入、实体归一化、索引同步、文件删除与封面回填 | R:- | A:SyncLibrary, SyncFolder, DeleteTrackFile, ReindexAll, AttachCoverByIdentity | S:不实时监听靠周期扫描；先删文件再删行；批量写索引；分隔符变更先落签名；封面回填索引可选，缺失即跳过
 sync_entity_cache.go[CP4T]: F:同步实体缓存：一次 SyncFolder 内缓存归一化键到 ID 的查找 | R:- | A:syncEntityCache, get, set | S:仅同步协程使用无需加锁；nil 实例读写为空操作
+cover_backfill.go[AD5T]: F:按 remote identity 给无 artwork_key 的本地行写入封面并广播更新 | R:code:internal/domain/artwork.go, code:internal/app/catalog/cover_backfill.go | A:AttachCoverByIdentity, SetTrackCoverIndex | S:先查待回填行再保存图片，避免空跑；只写空键；逐行发 library:track-updated
 
 ===/<repository>/internal/app/lx/===
 module.go[FE4T]: F:lx 源列表模块的 FX 装配 | R:- | A:Module | S:仅提供 NewService；注册表在 main.go 绑定以避免依赖环
@@ -642,7 +647,7 @@ playlist_sync.go[AB6M]: F:移动歌单同步：幂等应用变更、LWW 裁决�
 service.go[AN8L]: F:移动库同步服务：不可变计划下发、回执收敛、资源 HTTP 拉取与签名 | R:- | A:OnStart, syncRequest, syncReceipt | S:仅 complete 回执结束计划；签名为 signature 置空的紧凑 JSON；断连即取消
 
 ===/<repository>/internal/app/===
-module.go[FB9L]: F:app 模块总装配：所有 fx 模块、窄端口绑定与启动期事件接线 | R:- | A:Module, dispatchTrackMerged | S:app 不 import infra；事件回调派发到 goroutine，不阻塞事件循环
+module.go[FB9L]: F:app 模块总装配：所有 fx 模块、窄端口绑定与启动期事件接线 | R:- | A:Module, dispatchTrackMerged | S:app 不 import infra；事件回调派发到 goroutine，不阻塞事件循环；封面回填端口与索引在此接线；启动补扫挂在 Lifecycle OnStart，OnStop 取消
 
 ===/<repository>/internal/app/moodradio/===
 module.go[FA4T]: F:心情电台模块的 FX 装配 | R:- | A:Module | S:仅提供 NewService
@@ -708,7 +713,7 @@ service_windows.go[AV4T]: F:Windows 更新：从 zip 提取 NSIS 安装器并暂
 ===/<repository>/internal/domain/===
 analytics.go[DA6S]: F:聆听统计领域模型：会话、播放尝试、洞察与快照类型及仓储端口 | R:- | A:ListeningRepository, ListeningInsights, PlaybackAttempt | S:尝试跨暂停保留用于完成率；会话仅合格播放计数；快照含日聚合
 artist_alias.go[DD4T]: F:艺人别名领域模型：别名对、证据来源与仓储端口 | R:- | A:ArtistAlias, ArtistAliasRepository | S:只存单向展开双向；缺表按空结果不报错；自别名与重复对拒绝
-artwork.go[DD4T]: F:封面缓存端口：按键保存、取路径/变体、存在检查与孤儿清理 | R:- | A:ArtworkCache, TrackArtworkStore | S:键为内容哈希；变体 sm/md 为 JPEG
+artwork.go[DD4T]: F:封面端口：内容哈希缓存的保存与清理，以及按 identity 回填曲目封面键与启动补扫 | R:- | A:ArtworkCache, TrackArtworkStore, TrackCoverIndex | S:键为内容哈希；变体 sm/md 为 JPEG；回填只写空键
 audio.go[DH7M]: F:音频领域模型：播放状态、播放器状态、可选控制接口与特征结构 | R:- | A:AudioPlayer, PlayerStatus, TrackFeatures | S:可选接口用类型断言探测；时长探针为权威源
 catalog_search.go[DN6L]: F:目录搜索领域：插件搜索协议、合并行、封面端口与请求校验 | R:code:internal/domain/remote.go | A:CatalogSearchResult, ValidateCatalogSearchRequest, CatalogCoverCache | S:合并窗口上限 100；查询上限 200；插件只报行序不报分
 catalog_source_order.go[DC5S]: F:搜索源顺序与停用集：规范化、编解码与仓储端口 | R:- | A:NormalizeCatalogSourceOrder, CatalogSourceOrderRepository | S:停用为负列表且新源默认启用；未知源读取时清洗
@@ -852,7 +857,7 @@ engine.go[IL3T]: F:罗马字化引擎：按书写系统分段转换与版本标�
 TSCharacters.txt[ZL7L]: F:OpenCC 繁简字符映射表，供罗马字化归一 | R:- | A:- | S:Apache-2.0；@tofu-risk 行保留原字默认
 
 ===/<repository>/internal/infra/sqlite/===
-album_repository.go[PD6M]: F:专辑仓储：按 id/艺人/规范化键查询，含艺人关系装配 | R:code:internal/domain/repositories.go | A:albumRepository, GetByID, DeleteOrphaned | S:无行返回 nil,nil；孤儿按无曲目引用删除
+album_repository.go[PD6M]: F:专辑仓储：按 id/艺人/规范化键查询，含艺人关系装配与 upsert | R:code:internal/domain/repositories.go | A:albumRepository, GetByID, DeleteOrphaned | S:无行返回 nil,nil；孤儿按无曲目引用删除；upsert 遇空 artwork_key 不清空已有值
 analysis_repository.go[PD8L]: F:分析仓储：特征写入同事务 bump 版本、百分位与情绪待处理查询 | R:code:internal/domain/repositories.go | A:analysisRepository, UpsertFeatures, MarkFailed | S:特征与 analyzed_version 同事务；失败也 bump 版本
 artist_alias_repository.go[PD5S]: F:艺人别名仓储：无序对增删启停与一跳展开 | R:code:internal/domain/artist_alias.go | A:artistAliasRepository, ExpandArtists | S:重复对双向检测；展开只一跳；A→B 也展开 B→A
 artist_repository.go[PD5S]: F:艺人仓储：按 id/规范化键查询、来源封面写入与孤儿清理 | R:code:internal/domain/repositories.go | A:artistRepository, SetArtworkSource, DeleteOrphaned | S:nil key 只清该来源；孤儿按无引用删除
@@ -878,7 +883,7 @@ media_request_repository.go[PW6M]: F:媒体请求仓储：幂等 upsert、活动
 mini_player_state_repository.go[PD4T]: F:悬浮迷你窗口位置与大小的单行读写 | R:code:internal/domain/repositories.go | A:NewMiniPlayerStateRepository, Save, Load | S:表只有 id=1 一行；Save 走 upsert，Load 无行返回 nil,nil
 mobile_library_sync_repository.go[PD5S]: F:移动库同步计划的读写、作废、回执计数与完成标记 | R:code:internal/domain/mobile_library_sync.go | A:GetLatest, Save, MarkReceipt, MarkComplete | S:GetLatest 附带最近一次 complete 的时间；回执计数与计划进度同事务
 mobile_sync_lyric_cache_repository.go[PD4T]: F:移动同步歌词指纹缓存的批量读与 upsert | R:code:internal/app/lyrics/mobile_sync.go | A:GetByTrackIDs, Upsert | S:批量读每 900 个 id 一批；译文与原文同属缓存键故一并存储
-module.go[FD5T]: F:sqlite 包的 FX 装配：把每个仓储构造函数绑定到对应 domain 端口 | R:code:internal/domain/repositories.go | A:Module | S:TrackRepository 与 TrackArtworkStore 共用同一实现；部分仓储需注入已绑定端口
+module.go[FD5T]: F:sqlite 包的 FX 装配：把每个仓储构造函数绑定到对应 domain 端口 | R:code:internal/domain/repositories.go | A:Module | S:TrackRepository 与 TrackArtworkStore 共用同一实现；部分仓储需注入已绑定端口；TrackCoverIndex 单独绑定
 pairing_repository.go[PI5T]: F:桌面配对身份与已信任移动设备的读写、指纹计算与吊销 | R:code:internal/domain/pairing.go | A:pairingFingerprint, Load, Save, List, Delete | S:指纹取公钥 sha256 十六进制前 24 位并 4 位分段；身份表只读写 id=1
 player_state_repository.go[PD4T]: F:播放状态单行读写：队列 ID、当前曲目、位置、音量与模式 | R:code:internal/domain/repositories.go | A:Save, Load | S:单行 id=1；队列 ID 以 JSON 存，解析失败按空队列处理
 playlist_mutation_ledger_repository.go[PD4T]: F:移动歌单变更账本的按设备加变更号读取与首次写入 | R:code:internal/domain/mobile_library_sync.go | A:Get, Save | S:保存用 INSERT OR IGNORE，重复 mutation_id 不覆盖首次结果
@@ -892,9 +897,10 @@ sqlite.go[PR7T]: F:SQLite 连接与 PRAGMA 设置、嵌入式迁移执行及旧�
 stream_cache_repository.go[PD5S]: F:流缓存元数据的 upsert、按身份与跨源匹配、淘汰排序与进度更新 | R:code:internal/domain/stream_cache.go | A:Upsert, GetByIdentity, MatchByTitleArtist, ListForEviction | S:upsert 保留 created_at；跨源匹配要求两个归一化键相等且在时长容差内
 stream_cache_task_repository.go[PD4S]: F:流缓存任务行的开始、完成、失败、取消、中断收口与历史裁剪 | R:code:internal/domain/stream_cache_task.go | A:Start, Finish, Cancel, MarkActiveInterrupted, TrimFinished | S:中断把 active 记为 canceled 且清空错误；裁剪只覆盖三种终态
 track_query_repository.go[KD6S]: F:相似曲目加权欧氏距离查询与心情密度网格分桶 | R:code:internal/domain/repositories.go | A:FindSimilar, MoodDensityGrid | S:种子缺完整特征时直接返回空；排除列表走 json_each 避开变量上限
-track_repository.go[PD8L]: F:曲目仓储主体：多维查询与关系装配、保存与 upsert、收藏与播放计数、交叉表重写及封面键写入 | R:code:internal/domain/repositories.go, code:internal/infra/sqlite/columns.go | A:GetByID, GetByIDs, Upsert, SetArtists, GetByRules | S:空 prefix 的查询与删除都拒绝；upsert 不覆盖已有 provider/external_id
+track_repository.go[PD8L]: F:曲目仓储主体：多维查询与关系装配、保存与 upsert、收藏与播放计数、交叉表重写及封面键写入 | R:code:internal/domain/repositories.go, code:internal/infra/sqlite/columns.go | A:GetByID, GetByIDs, Upsert, SetArtists, GetByRules | S:空 prefix 的查询与删除都拒绝；upsert 不覆盖已有 provider/external_id 与 artwork_key（空值不清空）
 tx.go[PR6T]: F:上下文携带事务的执行器切换、可重入事务运行器与 TxManager 适配 | R:code:internal/domain/tx.go | A:Ext, RunTx, RunInTx | S:RunTx 可重入，ctx 已有事务时直接内联执行不另开事务
 watched_folder_repository.go[PD3T]: F:监视文件夹的按 id 与全量查询、按路径 upsert 与删除 | R:code:internal/domain/repositories.go | A:GetByID, GetAll, Save, Delete | S:按 path 冲突更新；全量查询按 created_at 倒序
+track_cover_repository.go[PD5S]: F:按 identity 找出无封面的曲目行并写入 artwork_key，另提供启动补扫用的去重 identity 列表 | R:code:internal/domain/artwork.go | A:trackCoverRepository, TracksAwaitingCover, AttachCoverByIdentity, TrackCoverIdentities | S:事务内先选后写，只更新空键；依赖 idx_tracks_provider_external；provider 先规范化；只选 provider 与 external_id 均非空的行
 
 ===/<repository>/internal/infra/sqlite/migrations/===
 000001_init_schema.down.sql[PD3T]: F:初始 schema 回滚：按依赖倒序删表 | R:- | A:- | S:先删关系表再删主表
@@ -1941,3 +1947,9 @@ pre-push[XS4T]: F:推送钩子：拒绝推到上游仓库与 master/main，只�
 ===/<repository>/tools/gen-test-data/===
 generate-mp3.js[XQ5M]: F:批量生成带 ID3 标签、内嵌封面与歌词的可播放 MP3，用于大库性能测试 | R:code:tools/gen-test-data/package.json | A:parseArgs | S:音频由系统 ffmpeg 合成，node 侧只用 node-id3 写标签
 package.json[FQ3T]: F:测试数据生成器的依赖声明：node-id3 与 generate 脚本 | R:code:tools/gen-test-data/generate-mp3.js | A:- | S:不在 workspace 内，需在本目录单独装依赖
+
+===/<repository>/docs/specs/download/===
+fix-promoted-artwork.md[SW5T]: F:下载曲目丢封面的修复记录：封面命中后按 identity 回填、启动补扫历史行、upsert 空值不清空、promote 缺字节记 INFO | R:code:internal/app/catalog/cover_backfill.go, code:internal/infra/sqlite/track_cover_repository.go | A:TrackCoverIndex, AttachCoverByIdentity, BackfillCachedCovers | S:回填只写空 artwork_key；启动扫一次限速 5 个每秒；promote 缺字节不算失败；移除封面走独立接口
+
+===/<repository>/frontend/src/components/lyrics/===
+LyricsSecondaryControl.vue[AU5T]: F:歌词次行三选一控件：radiogroup、置灰项带 tooltip、方向键交给父级 | R:code:frontend/src/composables/useLyricsSecondary.ts | A:LyricsSecondaryControl | S:禁用项不触发 select；方向键只发 navigate；根与按钮均 whitespace-nowrap 且按钮 shrink-0，窄容器下文字不得竖排换行
