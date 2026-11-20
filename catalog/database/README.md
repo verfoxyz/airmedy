@@ -610,7 +610,9 @@ idx_daily_track_listening_stats_date ON daily_track_listening_stats(local_date)
 
 **`GetRecentlyAdded`**: `ORDER BY created_at DESC LIMIT ?` (track import time). Remote rows are excluded until they earn a place: `play_count > 0` or a `stream_cache` row with `complete = 1` for the same provider/external id. Local rows always pass, so registering a recommendation list does not flood the view with unplayed shells.
 
-**`Upsert`**: `INSERT OR REPLACE INTO tracks ...` using sqlx named parameters.
+**`Upsert`**: `INSERT ... ON CONFLICT(path) DO UPDATE` using sqlx named parameters. The scan is authoritative for every tag column except `artwork_key`, `provider` and `external_id`: an empty incoming value never clears an existing one (`COALESCE(NULLIF(excluded.x, ''), x)`), so a rescan of a file without embedded art keeps a backfilled cover and a downloaded row keeps its remote identity.
+
+**`Upsert` (albums)**: same conflict rule, keyed by `id`; `artwork_key` keeps its value when the incoming one is empty.
 
 **Junction `Set*` methods**: Wrapped in a transaction — DELETE existing junction rows, then INSERT new ones with positional ordering.
 

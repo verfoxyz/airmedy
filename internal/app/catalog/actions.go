@@ -194,7 +194,12 @@ func (s *Service) warmCover(ctx context.Context, coverURL, provider, externalID 
 		s.coverCacheLimitBytes(warmCtx, provider)); err != nil {
 		s.logger.Debug("catalog: cannot warm the cover cache",
 			"provider", provider, "external_id", externalID, "error", err)
+		return
 	}
+	// The row was just registered without a cover; taking the warmed image now
+	// means the download's promotion finds the same key on the remote row and
+	// carries it to the imported file.
+	s.attachCachedCover(provider, externalID)
 }
 
 // Act performs the two things a search row can do: put the track in the library

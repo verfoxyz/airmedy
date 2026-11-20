@@ -215,7 +215,9 @@ func (r *albumRepository) Upsert(ctx context.Context, album *domain.Album) error
 			normalization_key = excluded.normalization_key,
 			year = excluded.year,
 			copyright = excluded.copyright,
-			artwork_key = excluded.artwork_key,
+			-- A rescan that found no embedded art must not clear a cover already
+			-- attached (for example one backfilled from the cover cache).
+			artwork_key = COALESCE(NULLIF(excluded.artwork_key, ''), artwork_key),
 			updated_at = excluded.updated_at
 	`
 

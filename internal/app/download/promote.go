@@ -193,8 +193,15 @@ func (s *Service) ensurePromotedArtwork(ctx context.Context, survivorID string, 
 		return nil
 	}
 	data, mime, err := s.coverAssets.BytesForIdentity(ctx, provider, externalID)
-	if err != nil || len(data) == 0 {
+	if err != nil {
 		return err
+	}
+	if len(data) == 0 {
+		// The image is not cached yet. The catalogue page's cover request backfills
+		// it later (see catalog: cover attached), so this is not a failure.
+		s.logger.Info("promote: cover not cached yet",
+			"track_id", survivorID, "provider", provider, "external_id", externalID)
+		return nil
 	}
 	key, err := s.artworkCache.Save(ctx, data, mime)
 	if err != nil {

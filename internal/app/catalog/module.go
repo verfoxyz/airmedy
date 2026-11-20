@@ -55,6 +55,8 @@ var Module = fx.Module("catalog",
 			sourceOrders domain.CatalogSourceOrderRepository,
 			covers domain.CatalogCoverCache,
 			coverAssets domain.CoverIdentityAssets,
+			coverAttacher CoverArtworkAttacher,
+			coverIndex domain.TrackCoverIndex,
 			logger *slog.Logger,
 		) *Service {
 			return NewService(Deps{
@@ -72,6 +74,8 @@ var Module = fx.Module("catalog",
 				SourceOrders:   sourceOrders,
 				Covers:         covers,
 				CoverAssets:    coverAssets,
+				CoverAttacher:  coverAttacher,
+				CoverIndex:     coverIndex,
 				Logger:         logger,
 			})
 		},

@@ -168,6 +168,10 @@ var Module = fx.Module("app",
 		// download availability behave identically.
 		func(svc *catalog.Service) lastfm.CatalogMatcher { return svc },
 		func(lib *library.LibraryService) catalog.FavoritesWriter { return lib },
+		// A cover the catalogue page already shows belongs on a local row that was
+		// imported without one. The library owns the rows and the repaint event, so
+		// catalog only passes the cached image through this narrow port.
+		func(lib *library.LibraryService) catalog.CoverArtworkAttacher { return lib },
 		func(pl *playlist.PlaylistService) catalog.PlaylistMembership { return pl },
 		func(logger *slog.Logger) domain.PairingBroker { return mqttinfra.NewPairingBroker(logger) },
 		func(logger *slog.Logger) domain.PairingAdvertiser { return mdnsinfra.NewPairingAdvertiser(logger) },
@@ -202,6 +206,26 @@ var Module = fx.Module("app",
 		},
 		fx.ParamTags(``, `optional:"true"`),
 	)),
+	// The library attaches a cached catalogue cover to rows imported without one.
+	fx.Invoke(func(lib *library.LibraryService, index domain.TrackCoverIndex) {
+		lib.SetTrackCoverIndex(index)
+	}),
+	// The startup sweep reaches rows that were imported without a cover and are
+	// never requested from the catalogue again. One pass per process, in the
+	// background, stopped on shutdown.
+	fx.Invoke(func(lc fx.Lifecycle, catalogSvc *catalog.Service) {
+		ctx, cancel := context.WithCancel(context.Background())
+		lc.Append(fx.Hook{
+			OnStart: func(context.Context) error {
+				catalogSvc.StartCoverBackfill(ctx)
+				return nil
+			},
+			OnStop: func(context.Context) error {
+				cancel()
+				return nil
+			},
+		})
+	}),
 	fx.Invoke(func(lc fx.Lifecycle, db *sqlite.DB, search domain.SearchService, lib *library.LibraryService, playerSvc *player.PlayerService, eqSvc *eq.EQService, lastfmSvc *lastfm.LastFmService, recommender *lastfm.Recommender, analysisSvc *analysis.AnalysisService, settingsSvc *appsettings.SettingsService, playlistSvc *playlist.PlaylistService, pairingSvc *pairing.Service, mobileSyncSvc *mobilesync.Service, downloadSvc *download.Service, mediaSaver *mediarequest.Saver, mediaWorker *mediarequest.Worker, cache *stream.Cache, tracks domain.TrackRepository, mediaSvc *mediarequest.Service, logger *slog.Logger) {
 		// Deleting a streamed row must also drop its cached audio and release the
 		// decoder that holds the loopback URL. Wired here so app/library imports

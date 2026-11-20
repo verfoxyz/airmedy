@@ -190,7 +190,31 @@ local-file behaviour (tag writes, file watching, delete). Two invariants follow:
   back to the bytes the stream cover cache served for the identity
   (`coverAssets.BytesForIdentity` → `artworkCache.Save` → same carry), so a
   promoted coverless file keeps the image the UI was showing instead of turning
-  into a placeholder. When none of the three sources exist the key stays empty.
+  into a placeholder. When the cache is still empty at that moment the promotion
+  logs `promote: cover not cached yet` and leaves the key empty; the image is not
+  lost, because serving it later backfills the row (next bullet).
+- **A cover that arrives late still lands.** Every cover response - a catalogue
+  thumbnail (`CatalogService.Covers`), the track info drawer
+  (`ResolveTrackCover`) and the pre-playback warm-up - hands the cached bytes to
+  `LibraryService.AttachCoverByIdentity`. It writes the artwork cache and sets
+  `artwork_key` on every row with that `(provider, external_id)` whose key is
+  empty, cascades to the album, and emits `library:track-updated`. The call is
+  asynchronous (the image response never waits on SQLite), idempotent and scoped
+  to empty keys, so embedded art is never replaced; a failure is a WARN and the
+  next cache hit retries. Success logs `cover: attached to local track`.
+- **A startup sweep reaches the rows nobody asks about again.** A row imported
+  without art never requests its catalogue cover, so the event-driven path never
+  sees it. `CatalogService.StartCoverBackfill` runs once per process, ~3 s after
+  launch: it lists the distinct identities that still have a row with an empty
+  `artwork_key` (`TrackCoverIndex.TrackCoverIdentities`), then attaches the cached
+  image for each at five identities per second. Nothing cached is skipped, a
+  failure is a WARN without retry, and cancellation (shutdown) stops between
+  identities. That is what repairs a library that was downloaded before the
+  backfill existed.
+- **An empty rescan value never clears a cover.** The `tracks` and `albums`
+  upserts write `artwork_key = COALESCE(NULLIF(excluded.artwork_key, ''), artwork_key)`:
+  a new scan value wins, but a file with no embedded art cannot erase a
+  backfilled key. Removing a cover is a separate, explicit operation.
 - **Deleting the file re-opens the request.** `media_requests` is keyed by
   identity, not by the row it produced: after a local file is deleted,
   `LibraryService.DeleteTrackFile` re-opens the identity's `done` row as `wanted`

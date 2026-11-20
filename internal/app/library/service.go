@@ -120,7 +120,10 @@ type LibraryService struct {
 	txManager         domain.TxManager
 	downloadJobs      domain.DownloadJobRepository
 	lyricsService     *lyrics.LyricsService
-	logger            *slog.Logger
+	// trackCoverIndex backfills a cover that reached the cover cache after its
+	// row was imported. Optional: SetTrackCoverIndex installs it.
+	trackCoverIndex domain.TrackCoverIndex
+	logger          *slog.Logger
 
 	trackUpdateListeners    []func(*domain.TrackDTO)
 	favoriteChangeListeners []func(*domain.TrackDTO)

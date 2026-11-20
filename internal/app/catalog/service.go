@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"airmedy/internal/domain"
@@ -53,13 +54,20 @@ type Service struct {
 	sourceOrders domain.CatalogSourceOrderRepository
 	// orderMu guards the one-shot read of the stored preferences. They are two
 	// short provider lists, so they are cached until a write replaces them.
-	orderMu            sync.RWMutex
-	sourcePrefsCache   domain.CatalogSourcePreferences
-	sourcePrefsReady   bool
+	orderMu          sync.RWMutex
+	sourcePrefsCache domain.CatalogSourcePreferences
+	sourcePrefsReady bool
 	covers           domain.CatalogCoverCache
 	coverAssets      domain.CoverIdentityAssets
-	logger           *slog.Logger
-	sourceTimeout    time.Duration
+	coverAttacher    CoverArtworkAttacher
+	// coverIndex lists the identities still awaiting a cover for the one-time
+	// startup sweep. Optional: without it only the event-driven path runs.
+	coverIndex domain.TrackCoverIndex
+	// coverBackfillOnce guarantees the sweep runs once per process, however many
+	// times the lifecycle hook fires.
+	coverBackfillOnce atomic.Bool
+	logger            *slog.Logger
+	sourceTimeout     time.Duration
 
 	// coverMu guards the in-memory cover cache. A search only hands URLs to the
 	// UI; the cache keeps them so an action can still embed artwork after the
@@ -101,8 +109,13 @@ type Deps struct {
 	SourceOrders   domain.CatalogSourceOrderRepository
 	Covers         domain.CatalogCoverCache
 	CoverAssets    domain.CoverIdentityAssets
-	Logger         *slog.Logger
-	Config         Config
+	// CoverAttacher installs a served cover on local rows that have none. Optional:
+	// without it a promoted row keeps showing a placeholder until it is played.
+	CoverAttacher CoverArtworkAttacher
+	// CoverIndex lists the identities awaiting a cover for the startup sweep.
+	CoverIndex domain.TrackCoverIndex
+	Logger     *slog.Logger
+	Config     Config
 }
 
 // NewService builds the catalog service.
@@ -131,6 +144,8 @@ func NewService(deps Deps) *Service {
 		sourceOrders:   deps.SourceOrders,
 		covers:         deps.Covers,
 		coverAssets:    deps.CoverAssets,
+		coverAttacher:  deps.CoverAttacher,
+		coverIndex:     deps.CoverIndex,
 		logger:         logger,
 		sourceTimeout:  timeout,
 		coverCache:     make(map[domain.CatalogIdentity]string),
@@ -373,6 +388,9 @@ func (s *Service) Covers(ctx context.Context, requests []domain.CatalogCoverRequ
 			continue
 		}
 		results = append(results, domain.CatalogCoverResult{Identity: identity, URL: assetURL})
+		// The image is cached now, so a local row that arrived without a cover can
+		// take it. Asynchronous: the image response must not wait on SQLite.
+		s.attachCachedCover(identity.Provider, identity.ExternalID)
 	}
 	return results
 }
@@ -426,6 +444,7 @@ func (s *Service) ResolveTrackCover(ctx context.Context, trackID string) (string
 		return "", nil
 	}
 	if assetURL != "" {
+		s.attachCachedCover(provider, externalID)
 		return assetURL, nil
 	}
 
@@ -441,6 +460,7 @@ func (s *Service) ResolveTrackCover(ctx context.Context, trackID string) (string
 			"provider", provider, "external_id", externalID, "error", err)
 		return "", nil
 	}
+	s.attachCachedCover(provider, externalID)
 	return assetURL, nil
 }
 

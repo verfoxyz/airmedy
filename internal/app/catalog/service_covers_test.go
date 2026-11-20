@@ -129,6 +129,8 @@ func TestCoverCacheLimitClampsTheDeclaredSetting(t *testing.T) {
 type fakeCoverAssets struct {
 	asset  string
 	remote string
+	data   []byte
+	mime   string
 	err    error
 }
 
@@ -141,7 +143,7 @@ func (f fakeCoverAssets) RemoteForIdentity(context.Context, string, string) (str
 }
 
 func (f fakeCoverAssets) BytesForIdentity(context.Context, string, string) ([]byte, string, error) {
-	return nil, "", nil
+	return f.data, f.mime, f.err
 }
 
 func TestResolveTrackCoverUsesTheRowsOwnIdentity(t *testing.T) {

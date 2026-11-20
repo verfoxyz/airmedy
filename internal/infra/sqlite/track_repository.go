@@ -850,7 +850,10 @@ func (r *trackRepository) Upsert(ctx context.Context, track *domain.Track) error
 			format = excluded.format,
 			bit_depth = excluded.bit_depth,
 			codec = excluded.codec,
-			artwork_key = excluded.artwork_key,
+			-- An empty scan value (a file with no embedded art) must not erase a
+			-- cover already attached — e.g. one backfilled from the cover cache.
+			-- Removing a cover is a separate, explicit operation.
+			artwork_key = COALESCE(NULLIF(excluded.artwork_key, ''), artwork_key),
 			raw_artist_names = excluded.raw_artist_names,
 			raw_album_artist_names = excluded.raw_album_artist_names,
 			raw_album_name = excluded.raw_album_name,

@@ -1,7 +1,7 @@
 # Bug：从云端下载的曲目丢封面（搜索页有缩略图，入库后无封面）
 
 > 状态：✅ 已完成（2026-11-20）
-> 完成内容：封面命中后异步回填（`domain.TrackCoverIndex` + `LibraryService.AttachCoverByIdentity`，由 `CatalogService` 的三条封面响应路径触发）；`tracks`/`albums` upsert 改为 `COALESCE`；promote 缺字节记 INFO。自动测试见 `internal/infra/sqlite/track_cover_repository_test.go`、`internal/app/catalog/cover_backfill_test.go`、`internal/app/library/cover_backfill_test.go`。
+> 完成内容：封面命中后异步回填（`domain.TrackCoverIndex` + `LibraryService.AttachCoverByIdentity`，由 `CatalogService` 的三条封面响应路径触发）；`tracks`/`albums` upsert 改为 `COALESCE`；promote 缺字节记 INFO；§3.4 启动后延迟 3s 的一次性回填（`CatalogService.BackfillCachedCovers`，5 个/秒，失败 WARN，成功广播 `library:track-updated`），补齐已入库、不会再请求云端封面的历史行。自动测试见 `internal/infra/sqlite/track_cover_repository_test.go`、`internal/app/catalog/cover_backfill_test.go`、`internal/app/library/cover_backfill_test.go`。
 > 复现：搜索页 → 云端结果加入歌单 → 自动下载 → 曲目下载完成、文件本身无内嵌封面 → 库中该曲目/专辑无封面
 > 关联：`download`/`merge`、`covercache`、`fix-dislike-covers.md`（同类封面问题）
 
@@ -53,7 +53,7 @@
   - 全局限速（如每秒 5 个），失败只记 WARN，不重试；
   - 回填成功的行广播 `track.updated` / artwork 变更事件，让列表即时刷新。
 - 只跑一次（同一进程内），不阻塞启动、不阻塞播放；
-- 用户手动点「获取封面」时同样调用该路径（单行）。
+- 用户手动点「获取封面」时同样调用该路径（单行）。当前 UI 尚无该入口；单行走 `backfillOne`，与启动回填共用同一实现。
 
 ## 4. 测试
 
