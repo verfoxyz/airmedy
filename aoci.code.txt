@@ -2,7 +2,7 @@
 
 ===/<repository>/===
 .gitattributes[FC5T]: F:强制所有文本以 LF 检出并自动识别二进制，保证各平台 checkout 字节一致 | R:- | A:- | S:必须保留 `* text=auto eol=lf`；Windows autocrlf 会改写换行，使整棵树的 AOCI baseline 全量 stale
-.gitignore[FV5S]: F:排除构建产物、生成的 native 静态库、secrets.go、数据库/搜索索引与本地工作区、插件目录 | R:- | A:- | S:internal/app/config/secrets.go、*.db/*.sqlite 与 bleve 索引不得提交；internal/infra/audio 下的 *_libs 由构建脚本生成
+.gitignore[FV5S]: F:排除构建产物、生成的 native 静态库、secrets.go、数据库/搜索索引、本地工作区、插件目录与本地 agent 工具配置 | R:- | A:- | S:internal/app/config/secrets.go、*.db/*.sqlite 与 bleve 索引不得提交；*_libs 由构建脚本生成；.aoci 只忽略运行目录，索引文件入库；.codeartsdoer 与 .trae 为本地工具配置
 .mailmap[FZ3T]: F:把 AI/代理提交身份统一映射显示为 DS AI <ai@airmedy.local>，仅影响 git 显示 | R:- | A:- | S:上游作者 misa198 与 Thanh Vu 故意不重映射，追加会破坏 GPL 署名
 AGENTS.md[SC9M]: F:仓库操作规则：infra→app→domain 依赖方向、UI 主题 token、12 语言 i18n、前端资源释放、提交规范与 catalog 更新门槛 | R:code:agents/INTERACTION.md, code:agents/WAILS_V3.md, code:catalog/architecture/README.md | A:各节 1-8 | S:环境事实唯一来源是 docs/windows-build.md，本文件只重复命令不复制原因；技术栈细节与数字应留在 catalog，不要在此扩充
 LICENSE[SZ6L]: F:GNU GPL v3.0 许可证全文，项目及本 fork 均按其分发 | R:- | A:- | S:本 fork 与上游同为 GPL-3.0，分发衍生版本须保持同一许可证并提供源码
@@ -16,13 +16,6 @@ pnpm-workspace.yaml[FV6T]: F:pnpm workspace 定义：remote、frontend、package
 protocol_unix.go[EZ2T]: F:非 Windows 平台的 airmedy:// 协议注册空实现 | R:code:protocol_windows.go | A:registerProtocol | S:非 Windows 无注册动作，返回 nil 复用同一启动调用
 protocol_windows.go[IZ4T]: F:Windows 下把 airmedy:// 协议写进注册表并指向当前可执行文件 | R:code:main.go | A:registerProtocol | S:只写 HKCU 当前用户 hive，无需管理员权限即可生效
 turbo.json[FV6T]: F:Turbo 任务定义：build 的依赖与产物、dev 常驻、test 与 lint 不产出 | R:code:scripts/build.mjs | A:- | S:build 只把 AIRMEDY_TARGET_OS 入哈希，新增构建期变量须补进 env
-
-===/<repository>/.codeartsdoer/.codebase/===
-upload_state.json[FC2T]: F:CodeArts 代码库上传与初始化状态，记录暂停、单库/初始标记和当前分支 | R:- | A:- | S:由 CodeArts 工具维护并含平台内部 ID，不参与应用运行，不要当作业务配置读取
-
-===/<repository>/.codeartsdoer/===
-AGENTS.md[FC2T]: F:供 CodeArts 读取的工程上下文声明，内容仅为 Architecture Stack=NodeJS | R:- | A:- | S:该声明与本仓库实际的 Go/Wails/Vue 栈不符，不能据此判断架构或选择技术
-mem-exp-config.json[FC2T]: F:经验记忆功能的开关与调度窗口配置，当前关闭自动检索、收集与反思，窗口 00:00-06:00 | R:- | A:- | S:-
 
 ===/<repository>/.github/===
 FUNDING.yml[FZ1T]: F:声明 GitHub Sponsors 资助入口为 misa198，其余资助平台为空 | R:- | A:- | S:-
@@ -177,6 +170,7 @@ row-context-menu.md[SU3T]: F:已完成任务：useLastFmRowMenu 补齐播放、�
 similar-tracks-recommendations.md[SU4T]: F:已完成任务：相似歌曲推荐优先 track.getSimilar，空结果走相似艺人热门曲兜底 | R:- | A:- | S:只对返回空的种子走艺人兜底；本地已有曲目保留并标记 in_library，不作过滤
 single-request-top-tracks.md[SW4S]: F:已完成 MVP：一次 user.getTopTracks 返回全部曲目，五源各一 worker 后台匹配并事件更新行 | R:- | A:- | S:每首每源最多查一次；5 个 worker 各自只查自己的源；匹配缓存 30 分钟
 weekly-echo.md[SU4S]: F:已完成任务：每周回响歌单 kind=weekly_echo，按周区间拉取曲目与 playcount，支持历史周切换 | R:- | A:- | S:周区间必须来自 getWeeklyChartList，任意 from/to 会返回空；kind 用 weekly_echo:<from> 编码每周一份
+refresh-feedback.md[SU3S]: F:待开工规格：歌单刷新反馈——逐行入场、单次转圈、文字按钮与移除卡片更多 | R:- | A:- | S:Changed=true 才播动画；逐行仅首屏 20 行；移除卡片更多与右键刷新全部
 
 ===/<repository>/docs/specs/library-sync/===
 fix-sync-progress-stall.md[SM5S]: F:已完成修复记录：全量重建每秒发约 5000 条进度事件塞满 FIFO，完成事件被积压，弹窗卡死 | R:code:internal/app/library/service.go | A:newProgressEmitter, syncProgressInterval | S:进度最多每 100ms 一条，首尾必发；完成事件不受节流，后台同步不弹窗
@@ -216,6 +210,9 @@ fix-stream-seek.md[SQ4T]: F:已完成修复记录：远端曲目原地 seek 失�
 fix-vinyl-layout.md[SQ4T]: F:已完成修复记录：全屏唱片模式三问题，唱片偏大、切模式布局塌陷且点不到、暂停回正，改为共享尺寸变量并显式 stage 尺寸 | R:- | A:- | S:暂停用 animation-play-state paused 冻结角度而非撤销动画；reduced-motion 不旋转但保持角度；stage 需显式尺寸避免 inset-0 塌陷
 footer-artwork-swap.md[SU4T]: F:已完成任务：底栏左下封面点击进入全屏、右下 Info 打开歌曲信息，保留封面右键菜单与 hover 缩放，移除重复 Maximize | R:- | A:- | S:底栏只保留一个全屏入口；无曲目两控件均禁用；无封面显示可点占位图；player.more_info 同步 12 语言
 fullscreen-vinyl.md[SU4T]: F:已完成任务：全屏页封面与黑胶唱片切换，hover 探出、点击或键盘切换、CSS 唱片纹路与盘心封面、播放旋转与 reduced-motion | R:- | A:- | S:切歌保持 vinylMode、退出全屏复位为 false；全屏页点封面开详情已被替换，信息入口只在底栏；素材全用 CSS
+fix-vinyl-alignment.md[SU3T]: F:已完成修复规格：全屏封面中心偏移、暂停时封面与唱片同步缩小 | R:- | A:- | S:封面不加位移；暂停时外层容器 scale(0.8)，不缩放旋转中的唱片
+fullscreen-vinyl-cards.md[SU4S]: F:已完成功能规格：全屏封面与唱片三态卡片交互（cover→half→vinyl） | R:- | A:- | S:vinylView 持久化到 player:vinylView；B→C、C→A 各 900ms；C 悬停仅抬升
+fix-vinyl-cursor-resize.md[SU3T]: F:已完成修复记录：全屏唱片缺少手型光标、窗口缩放时封面与唱片尺寸不同步 | R:- | A:- | S:唱片按钮加 cursor-pointer；唱片宽高过渡 700ms，与封面同曲线
 
 ===/<repository>/docs/specs/playlists/===
 sticky-bar.md[SU4T]: F:已完成任务：所有歌单详情改为整页滚动加 hero 滚出后的 56px 玻璃悬浮栏，抽出 StickyDetailBar 供 Last.fm 与普通歌单复用 | R:- | A:StickyDetailBar | S:用 IntersectionObserver 观察标题哨兵而非 scroll 监听，卸载须 disconnect；普通歌单须关 TrackTable 虚拟滚动改 auto-height
@@ -316,7 +313,7 @@ ExportLyricsDialog.vue[AU4T]: F:导出歌词对话框：冲突时覆盖或另存
 FilterDropdown.vue[AU3T]: F:过滤下拉容器：Teleport 到 body 定位，点击外部关闭，resize 重定位 | R:- | A:toggle, close | S:所有 document 与 window 监听须在卸载时移除
 FilterSubmenu.vue[AU3T]: F:过滤子菜单：hover 展开，由 useHoverSubmenuGroup 管理 activeKey | R:- | A:onEnter, onLeave | S:零宽桥接保持 hover 区域连续；disabled 时不进入
 FindLyricsDialog.vue[AU5M]: F:查找歌词对话框：按标题艺人搜索、右侧预览、保存歌词及可选写文件并发布 | R:- | A:search, save, effectiveDuration | S:保存经 PlayerService 发布而非直改 store；播放中用解码器时长
-FullScreenPlayer.vue[AU6M]: F:全屏播放页：封面唱片切换、队列与歌词抽屉、音量与上下文菜单 | R:- | A:toggleVinyl, activeTab, handleKeyDown | S:vinylMode 切歌保留、退出全屏复位；队列面板首次打开后保活；Escape 退回 sticky
+FullScreenPlayer.vue[AU6L]: F:全屏播放页：封面/唱片三态卡片切换、队列与歌词抽屉、音量与上下文菜单 | R:- | A:handleCoverClick, handleDiscClick, activeTab, handleKeyDown | S:vinylView 持久化 player:vinylView；相位由 vinylPhase 驱动，动画中忽略点击；缩放只加在唱片外层；唱片按钮 cursor-pointer 且宽高过渡 700ms 与封面一致；Escape 退回 sticky
 GroupedAlbumList.vue[AU4S]: F:分组专辑列表：按专辑分组、DynamicScroller 虚拟滚动，组内 TrackTable | R:- | A:groupedAlbums, tableHeight | S:未知专辑排末尾；组内按 disc 与 track 排序；TrackTable 关自身虚拟滚动
 HomeSection.vue[AU4S]: F:首页横向分页区块：按列数分页、滑动切换、播放全部、ResizeObserver 重算 | R:- | A:updateColumns, paginatedItems | S:每页两行；ResizeObserver 须 disconnect；分页起点不越界
 KaraokeText.vue[AU3T]: F:逐字歌词文本：按 --word-progress 用渐变裁剪显示已唱与未唱 | R:- | A:progress | S:end 等于 start 的整字按位置跳变；未唱部分继承行色
@@ -382,7 +379,7 @@ TopTrackRow.vue[SU5M]: F:Last.fm 推荐表格行：渲染排名、封面、匹�
 
 ===/<repository>/frontend/src/components/player/===
 ImmersiveLyricsPanel.vue[AU3T]: F:沉浸歌词面板：左侧半宽容器包裹 LyricsView 并开启罗马音与沉浸模式 | R:- | A:- | S:只透传 seek 与 close；面板定位用容器查询单位
-PlayerArtwork.vue[AU4T]: F:播放器封面：按 crossfade 用等功率曲线做新旧图淡入淡出 | R:- | A:startCrossfadeAnimation | S:切歌按 transitionId 重启动画；卸载取消 rAF；淡入用 plus-lighter 混合
+PlayerArtwork.vue[AU4T]: F:播放器封面：按 crossfade 用等功率曲线做新旧图淡入淡出，pausedScale 控制暂停是否缩到 80% | R:- | A:startCrossfadeAnimation | S:切歌按 transitionId 重启动画；卸载取消 rAF；淡入用 plus-lighter 混合；pausedScale 默认 true，全屏沿用默认缩放
 PlayerControlButton.vue[AU3T]: F:播放控制按钮：透传 attrs 的按钮，激活且允许时底部显示指示点 | R:- | A:- | S:指示点仅在 showIndicator 与 active 同真时显示；属性透传按钮
 PlayerFavoriteButton.vue[AU4T]: F:收藏切换按钮：按当前曲目收藏态切换并播放 300ms 动画 | R:- | A:toggleFavorite | S:切歌与卸载都清理动画定时器；切换中禁止重复点击；失败停动画不回滚
 PlayerLyricsPanel.vue[AU3T]: F:歌词面板：全屏右侧浮层包裹 LyricsView，含标题栏与关闭 | R:- | A:- | S:开启罗马音与 dark 样式；只透传 seek 与 close
