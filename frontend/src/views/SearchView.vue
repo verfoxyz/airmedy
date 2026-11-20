@@ -22,6 +22,8 @@ import { useAlbumContextMenu } from '@/composables/useAlbumContextMenu'
 import { useLibrarySync } from '@/composables/useLibrarySync'
 import type { AlbumDTO, TrackDTO } from '../../bindings/airmedy/internal/domain/models'
 import { buildArtworkUrl } from '@airmedy/utils'
+import * as LibraryService from '../../bindings/airmedy/internal/infra/wails/libraryservice'
+import * as PlayerService from '../../bindings/airmedy/internal/infra/wails/playerservice'
 
 const router = useRouter()
 const route = useRoute()
@@ -67,6 +69,26 @@ function onModeChange(value: string | null) {
 
 function favoriteResult(row: import('../../bindings/airmedy/internal/infra/wails/models').CatalogRowDTO) {
   void catalogStore.save(row, { favorite: true })
+}
+
+/** Register (and download) a cloud row without flagging it as a favorite. */
+function saveResult(row: import('../../bindings/airmedy/internal/infra/wails/models').CatalogRowDTO) {
+  void catalogStore.save(row)
+}
+
+/** Queue a cloud row behind the current track; it is prepared exactly like play. */
+async function queueResult(
+  row: import('../../bindings/airmedy/internal/infra/wails/models').CatalogRowDTO,
+) {
+  try {
+    const trackId = await catalogStore.preparePlayback(row)
+    if (!trackId) return
+    const rows = (await LibraryService.GetTracksByIDs([trackId])) as TrackDTO[]
+    const track = rows?.[0]
+    if (track) await PlayerService.AppendTracks([track])
+  } catch (e) {
+    console.error('Failed to queue catalog result', e)
+  }
 }
 
 function addResultToPlaylist(
@@ -353,8 +375,10 @@ const hasResults = () => hasTracks() || hasAlbums() || hasArtists() || hasPlayli
         @toggle-source="catalogStore.toggleSource"
         @load-more="catalogStore.loadMore"
         @play="playResult"
+        @add-to-queue="queueResult"
         @radio="startRadioFromResult"
         @favorite="favoriteResult"
+        @save="saveResult"
         @add-to-playlist="addResultToPlaylist"
         @force-download="downloadResultAnyway"
       />

@@ -100,6 +100,37 @@ describe('ContextMenu', () => {
     expect(w.find('.z-\\[999\\]').exists()).toBe(false)
   })
 
+  it('closes on Escape', () => {
+    const w = mountMenu()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(w.emitted('close')).toBeTruthy()
+  })
+
+  it('closes when the page scrolls outside the menu', () => {
+    const w = mountMenu()
+    window.dispatchEvent(new Event('scroll'))
+    expect(w.emitted('close')).toBeTruthy()
+  })
+
+  it('stays open while its own submenu scrolls', async () => {
+    const w = mount(ContextMenu, {
+      props: {
+        items: [{ label: 'EQ presets', children: [{ label: 'Flat' }, { label: 'Rock' }] }],
+        x: 0,
+        y: 0,
+        visible: true,
+      },
+      global: { stubs: { Teleport: true } },
+    })
+    await w.find('[class*="cursor-default"]').trigger('mouseenter')
+
+    const submenu = w.find('[class*="max-h-64"]')
+    expect(submenu.exists()).toBe(true)
+    submenu.element.dispatchEvent(new Event('scroll', { bubbles: true }))
+
+    expect(w.emitted('close')).toBeFalsy()
+  })
+
   it('renders separators inside a submenu without making them clickable items', async () => {
     const w = mount(ContextMenu, {
       props: {

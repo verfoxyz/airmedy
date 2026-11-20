@@ -571,6 +571,8 @@
     "secondary_none": "なし",
     "secondary_translation": "翻訳",
     "secondary_romanization": "ローマ字",
+    "secondary_no_translation": "この曲には翻訳がありません",
+    "secondary_unsupported": "この言語はローマ字表記に対応していません",
     "romanization_hint": "オフラインのローマ字表記: 中国語と韓国語。",
     "romanization_mandarin": "漢字のみの歌詞は既定で中国語（標準語）として扱います。名前の読み方は異なる場合があります。",
     "dislike_track": "低評価してスキップ",
@@ -964,7 +966,11 @@
     "save_failed": "この曲を保存できませんでした。ダウンロード設定を確認してください。",
     "blocked_no_resolver": "ダウンロードできる検索元が必要です",
     "not_downloadable": "ダウンロード不可",
-    "no_playlists": "プレイリストがありません"
+    "no_playlists": "プレイリストがありません",
+    "save_to_library": "ライブラリに保存",
+    "save_in_progress": "ダウンロード中…",
+    "copy_row": "「アーティスト - タイトル」をコピー",
+    "copy_source": "ソース情報をコピー"
   },
   "lastfm": {
     "title": "Last.fm",

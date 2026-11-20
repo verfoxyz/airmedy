@@ -571,6 +571,8 @@
     "secondary_none": "Nessuna",
     "secondary_translation": "Traduzione",
     "secondary_romanization": "Romanizzazione",
+    "secondary_no_translation": "Nessuna traduzione per questo brano",
+    "secondary_unsupported": "La romanizzazione non supporta questa lingua",
     "romanization_hint": "Romanizzazione offline: cinese e coreano.",
     "romanization_mandarin": "I testi solo in caratteri Han usano il mandarino per impostazione predefinita. La lettura dei nomi può variare.",
     "dislike_track": "Non mi piace e salta",
@@ -964,7 +966,11 @@
     "save_failed": "Impossibile salvare questo brano. Controlla le impostazioni di download.",
     "blocked_no_resolver": "Serve una fonte in grado di scaricarlo",
     "not_downloadable": "Non scaricabile",
-    "no_playlists": "Nessuna playlist"
+    "no_playlists": "Nessuna playlist",
+    "save_to_library": "Salva nella libreria",
+    "save_in_progress": "Download in corso…",
+    "copy_row": "Copia «Artista - Titolo»",
+    "copy_source": "Copia info sulla fonte"
   },
   "lastfm": {
     "title": "Last.fm",

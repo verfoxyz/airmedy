@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, Heart, ListPlus, Loader2, Music, Download, Play, RadioTower } from '@lucide/vue'
+import { AlertTriangle, Check, Copy, Heart, Link2, ListEnd, ListPlus, Loader2, Music, Download, Play, RadioTower, Save } from '@lucide/vue'
 import ContextMenu from '@/components/ContextMenu.vue'
 import { usePlaylistsStore } from '@/stores/playlists'
 import { useContextMenu } from '@/composables/useContextMenu'
@@ -39,8 +39,12 @@ const emit = defineEmits<{
   (e: 'toggle-source', id: string): void
   (e: 'load-more'): void
   (e: 'play', row: CatalogRowDTO): void
+  /** Queue the row behind the current track without starting playback. */
+  (e: 'add-to-queue', row: CatalogRowDTO): void
   (e: 'radio', row: CatalogRowDTO): void
   (e: 'favorite', row: CatalogRowDTO): void
+  /** Register (and download) the row without flagging it as a favorite. */
+  (e: 'save', row: CatalogRowDTO): void
   (e: 'add-to-playlist', row: CatalogRowDTO, playlistId: string): void
   (e: 'force-download', row: CatalogRowDTO): void
 }>()
@@ -48,6 +52,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const playlistsStore = usePlaylistsStore()
 const playlistMenu = useContextMenu()
+const rowMenu = useContextMenu()
 
 // --- Cover thumbnails -------------------------------------------------------
 //
@@ -380,10 +385,121 @@ function openPlaylistMenu(event: MouseEvent, row: CatalogRowDTO) {
   playlistMenu.open(event, items)
 }
 
+/** copyText stays silent: copying is a convenience, not a state the page reports. */
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch (error) {
+    console.debug('Clipboard write failed', error)
+  }
+}
+
+/**
+ * buildRowMenuItems mirrors the inline buttons and adds what only a menu holds:
+ * queueing, saving without favoriting, and copying. Unavailable entries stay in
+ * the list and are disabled so the order never jumps, and each action emits the
+ * same event the inline button does, so the view keeps one handler per action.
+ */
+function buildRowMenuItems(row: CatalogRowDTO): ContextMenuItem[] {
+  const playable = canPlay(row)
+  const actable = canAct(row)
+  const inLibrary = row.state === 'in_library'
+  const downloading = row.state === 'downloading' || row.state === 'promoting'
+  const blocked = row.downloadable ? undefined : blockedReason(row)
+  const playableHint = playable ? undefined : blocked
+  const artist = (row.artists?.[0] ?? '').trim()
+
+  const items: ContextMenuItem[] = [
+    {
+      label: t('context_menu.play'),
+      icon: Play,
+      disabled: !playable,
+      tooltip: playableHint,
+      action: () => emit('play', row),
+    },
+    {
+      label: t('context_menu.add_to_queue'),
+      icon: ListEnd,
+      disabled: !playable,
+      tooltip: playableHint,
+      action: () => emit('add-to-queue', row),
+    },
+    {
+      label: t('context_menu.start_radio'),
+      icon: RadioTower,
+      disabled: !row.title.trim() || !artist,
+      action: () => emit('radio', row),
+    },
+    { separator: true },
+  ]
+
+  const playlistChildren: ContextMenuItem[] = playlistsStore.manualPlaylists.map((playlist) => ({
+    label: playlist.name || playlist.id,
+    action: () => emit('add-to-playlist', row, playlist.id ?? ''),
+  }))
+  if (playlistChildren.length === 0) {
+    playlistChildren.push({ label: t('cloud_search.no_playlists'), disabled: true })
+  }
+  items.push({
+    label: t('cloud_search.add_to_playlist'),
+    icon: ListPlus,
+    disabled: !playable,
+    tooltip: playableHint,
+    children: playlistChildren,
+  })
+
+  // One slot, two meanings: a row already in the library can only be favorited,
+  // everything else is saved (and downloaded) from here.
+  if (inLibrary) {
+    items.push({
+      label: t('cloud_search.favorite'),
+      icon: Heart,
+      disabled: !actable,
+      action: () => emit('favorite', row),
+    })
+  } else {
+    items.push({
+      label: downloading ? t('cloud_search.save_in_progress') : t('cloud_search.save_to_library'),
+      icon: Save,
+      disabled: downloading || !actable,
+      tooltip: actable ? undefined : blocked,
+      action: () => emit('save', row),
+    })
+  }
+
+  // The provider copy of a blocked row: offered with the reason it may fail.
+  items.push({
+    label: t('cloud_search.download_anyway'),
+    icon: Download,
+    disabled: row.downloadable,
+    tooltip: row.downloadable ? undefined : blocked,
+    action: () => emit('force-download', row),
+  })
+
+  items.push({ separator: true })
+  items.push({
+    label: t('cloud_search.copy_row'),
+    icon: Copy,
+    action: () => void copyText(artist ? `${artist} - ${row.title}` : row.title),
+  })
+  items.push({
+    label: t('cloud_search.copy_source'),
+    icon: Link2,
+    disabled: !row.external_id,
+    action: () => void copyText(`${row.provider}/${row.external_id}`),
+  })
+  return items
+}
+
+function openRowMenu(event: MouseEvent, row: CatalogRowDTO) {
+  rowMenu.open(event, buildRowMenuItems(row))
+}
+
 defineExpose({
   failureText,
   subtitle,
   canAct,
+  buildRowMenuItems,
   coverQueueSize: () => coverQueue.length,
   coverInFlightCount: () => coverInFlight,
 })
@@ -490,6 +606,7 @@ defineExpose({
         :data-row-index="index"
         :data-identity="`${row.provider}/${row.external_id}`"
         class="group flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-foreground/[0.04]"
+        @contextmenu.prevent="openRowMenu($event, row)"
       >
         <div
           class="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-foreground/[0.06] ring-1 ring-foreground/[0.06]"
@@ -654,6 +771,13 @@ defineExpose({
       :y="playlistMenu.y.value"
       :items="playlistMenu.items.value"
       @close="playlistMenu.close()"
+    />
+    <ContextMenu
+      :visible="rowMenu.visible.value"
+      :x="rowMenu.x.value"
+      :y="rowMenu.y.value"
+      :items="rowMenu.items.value"
+      @close="rowMenu.close()"
     />
   </div>
 </template>

@@ -1,6 +1,7 @@
 # 任务：云端搜索结果为每行加右键菜单
 
-> 状态：待开工
+> 状态：✅ 已完成（2026-11-20）
+> 完成内容：`CatalogResults.vue` 增加 `rowMenu`（右键任意行）；菜单固定为 播放 / 添加到队列 / 开始电台 / 添加到歌单▸ / 保存到资料库（已入库为收藏，任务中为「下载中…」置灰）/ 仍然下载（仅阻塞行可用）/ 复制「艺人 - 标题」/ 复制来源信息；不可用项置灰；`ContextMenu` 统一支持 Escape 与外部滚动关闭。§1 的「复制来源链接」按实测契约改为「复制来源信息」（复制 `provider/external_id`，插件 `catalog.search` 不返回网页 URL）。
 > 目的：云端搜索结果目前只有行内按钮，右键无菜单；补齐与本地/Last.fm 一致的常用操作
 > 关联：`cloud-search-sources`、`row-context-menu.md`（Last.fm 版）、`CatalogResults.vue`
 

@@ -571,6 +571,8 @@
     "secondary_none": "Aucune",
     "secondary_translation": "Traduction",
     "secondary_romanization": "Romanisation",
+    "secondary_no_translation": "Aucune traduction pour ce titre",
+    "secondary_unsupported": "La romanisation ne prend pas en charge cette langue",
     "romanization_hint": "Romanisation hors ligne : chinois et coréen.",
     "romanization_mandarin": "Les paroles composées uniquement de caractères Han utilisent le mandarin par défaut. La lecture des noms peut varier.",
     "dislike_track": "Je n'aime pas et passer",
@@ -964,7 +966,11 @@
     "save_failed": "Impossible d'enregistrer ce titre. Vérifiez les réglages de téléchargement.",
     "blocked_no_resolver": "Nécessite une source capable de le télécharger",
     "not_downloadable": "Non téléchargeable",
-    "no_playlists": "Aucune playlist pour l'instant"
+    "no_playlists": "Aucune playlist pour l'instant",
+    "save_to_library": "Enregistrer dans la bibliothèque",
+    "save_in_progress": "Téléchargement…",
+    "copy_row": "Copier « Artiste - Titre »",
+    "copy_source": "Copier les infos de la source"
   },
   "lastfm": {
     "title": "Last.fm",

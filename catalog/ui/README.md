@@ -181,6 +181,17 @@ imported file), where favorite/playlist reuse that row and a separate
 `download_anyway` button asks for the provider's copy. A `failed` row offers
 nothing extra: requesting it again reuses the failed job via the download queue.
 
+Right-clicking a row opens the same actions as a menu, plus what only fits there:
+`播放`, `添加到队列` (prepared like play, then appended), `开始电台`,
+`添加到歌单 ▸`, one save slot (`保存到资料库`; `收藏` for an `in_library` row;
+`下载中…` and disabled while a task exists), `仍然下载` (enabled only for a
+blocked row, with `blocked_reason` as its hint), and `复制「艺人 - 标题」` /
+`复制来源信息` (the `provider/external_id` identity — the `catalog.search`
+contract carries no web URL). Unavailable entries are disabled, never hidden, so
+the order never jumps, and each action emits the same event as its inline button.
+The shared `ContextMenu` closes on an outside click, Escape, and any scroll
+outside itself (its own submenu scrolls freely).
+
 Rows render covers from a **host-local asset URL** and load them lazily per row.
 `CatalogResults` observes each row with a 200px preload margin; only a row that enters
 the viewport asks `GetCatalogCovers` for its artwork. Rows visible in the same turn are
@@ -1057,18 +1068,19 @@ converted line immediately, then resets the session preference.
 cancellable requests and generation guards scoped to the mounted surface, and
 passes secondary strings separately to synced/plain views. `stores/romanization`
 holds the backend-owned, app-lifetime preference, so it synchronizes between
-the main and mini-player webviews without surviving an app restart. The fullscreen icon control is teleported into its toolbar beside the
-lyrics/queue pill; the mini-player control sits beside its action pill while its
-lyrics panel is open. Those two stay on/off icon controls with `aria-pressed`; loading and conversion
-errors do not change the icon. Toggling off and on retries a failed conversion.
-The control stays visible while the next track is inspected, then hides if that
-track does not support romanization.
-The drawer instead shows a three-way radio — `none` / `translation` /
-`romanization` — because translation and romanization are mutually exclusive
-secondary lines. The choice is persisted as `app_settings.lyrics_secondary_mode`;
-an option the track cannot satisfy (no translation, unsupported script) is
-disabled and renders no secondary line without overwriting the stored choice.
-Only choosing `romanization` enables the session conversion.
+the main and mini-player webviews without surviving an app restart. The
+mini-player bar keeps its on/off icon control with `aria-pressed`; loading and
+conversion errors do not change it, and toggling off and on retries a failed
+conversion. The fullscreen toolbar and the drawer both host the same three-way
+radio — `none` / `translation` / `romanization` — rendered by
+`components/lyrics/LyricsSecondaryControl.vue` and driven by
+`useLyricsSecondary`; the fullscreen one is teleported into
+`#fullscreen-lyrics-actions`, whose box sizes to the control. The choice is
+persisted as `app_settings.lyrics_secondary_mode`; an option the track cannot
+satisfy (no translation, unsupported script) is disabled with a tooltip and
+renders no secondary line without overwriting the stored choice. Only choosing
+`romanization` enables the session conversion. The control appears once the track
+can satisfy at least one option and hides for a track that supports neither.
 Synced browse mode survives
 secondary text changes; auto-follow remeasures only when following playback.
 See [lyrics contracts](../lyrics/README.md#offline-fullscreen-romanization) for

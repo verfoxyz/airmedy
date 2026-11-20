@@ -571,6 +571,8 @@
     "secondary_none": "Нет",
     "secondary_translation": "Перевод",
     "secondary_romanization": "Транслитерация",
+    "secondary_no_translation": "Для этого трека нет перевода",
+    "secondary_unsupported": "Транслитерация не поддерживает этот язык",
     "romanization_hint": "Офлайн-романизация: китайский и корейский.",
     "romanization_mandarin": "Для текстов только с иероглифами Han по умолчанию используется мандаринское чтение. Чтение имён может отличаться.",
     "dislike_track": "Не нравится и пропустить",
@@ -964,7 +966,11 @@
     "save_failed": "Не удалось сохранить трек. Проверьте настройки загрузки.",
     "blocked_no_resolver": "Нужен источник, способный скачать трек",
     "not_downloadable": "Не скачивается",
-    "no_playlists": "Плейлистов пока нет"
+    "no_playlists": "Плейлистов пока нет",
+    "save_to_library": "Сохранить в библиотеку",
+    "save_in_progress": "Загрузка…",
+    "copy_row": "Копировать «Исполнитель - Название»",
+    "copy_source": "Копировать данные источника"
   },
   "lastfm": {
     "title": "Last.fm",

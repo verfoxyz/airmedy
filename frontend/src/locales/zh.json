@@ -571,6 +571,8 @@
     "secondary_none": "无",
     "secondary_translation": "翻译",
     "secondary_romanization": "罗马化",
+    "secondary_no_translation": "本曲无翻译",
+    "secondary_unsupported": "该语言不支持罗马化",
     "romanization_hint": "离线罗马化：中文和韩语。",
     "romanization_mandarin": "仅含汉字的歌词默认按普通话处理。姓名的读音可能不同。",
     "dislike_track": "不喜欢并跳过",
@@ -964,7 +966,11 @@
     "save_failed": "无法保存这首曲目，请检查下载设置后重试。",
     "blocked_no_resolver": "需要能下载该源的解析插件",
     "not_downloadable": "不可下载",
-    "no_playlists": "还没有歌单"
+    "no_playlists": "还没有歌单",
+    "save_to_library": "保存到资料库",
+    "save_in_progress": "下载中…",
+    "copy_row": "复制「艺人 - 标题」",
+    "copy_source": "复制来源信息"
   },
   "lastfm": {
     "title": "Last.fm",

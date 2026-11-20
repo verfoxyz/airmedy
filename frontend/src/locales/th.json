@@ -571,6 +571,8 @@
     "secondary_none": "ไม่มี",
     "secondary_translation": "คำแปล",
     "secondary_romanization": "การถอดเสียง",
+    "secondary_no_translation": "เพลงนี้ไม่มีคำแปล",
+    "secondary_unsupported": "การถอดเสียงไม่รองรับภาษานี้",
     "romanization_hint": "การถอดเสียงออฟไลน์: จีนและเกาหลี",
     "romanization_mandarin": "เนื้อเพลงที่มีเฉพาะอักษรฮั่นจะใช้ภาษาจีนกลางเป็นค่าเริ่มต้น การอ่านชื่ออาจแตกต่างกัน",
     "dislike_track": "ไม่ชอบและข้าม",
@@ -964,7 +966,11 @@
     "save_failed": "บันทึกเพลงนี้ไม่ได้ ตรวจสอบการตั้งค่าดาวน์โหลด",
     "blocked_no_resolver": "ต้องมีแหล่งที่ดาวน์โหลดได้",
     "not_downloadable": "ดาวน์โหลดไม่ได้",
-    "no_playlists": "ยังไม่มีเพลย์ลิสต์"
+    "no_playlists": "ยังไม่มีเพลย์ลิสต์",
+    "save_to_library": "บันทึกลงคลังเพลง",
+    "save_in_progress": "กำลังดาวน์โหลด…",
+    "copy_row": "คัดลอก \"ศิลปิน - ชื่อเพลง\"",
+    "copy_source": "คัดลอกข้อมูลแหล่งที่มา"
   },
   "lastfm": {
     "title": "Last.fm",

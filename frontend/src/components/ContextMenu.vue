@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
+import { onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
 import { ChevronRight } from '@lucide/vue'
 import type { ContextMenuItem } from '@/composables/useContextMenu'
 
@@ -105,6 +105,32 @@ function handleSubmenuItemClick(item: ContextMenuItem) {
   item.action?.()
   emit('close')
 }
+
+/** Escape dismisses the menu, like every other overlay in the app. */
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && props.visible) emit('close')
+}
+
+/** A scroll anywhere but inside the menu itself means the anchor moved away.
+ *  Capture is required because most lists scroll an inner container, not the
+ *  window; the submenu's own overflow stays open. */
+function onScroll(event: Event) {
+  if (!props.visible) return
+  const target = event.target
+  if (target instanceof Node && (menuEl.value?.contains(target) || submenuEl.value?.contains(target))) return
+  emit('close')
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  window.addEventListener('scroll', onScroll, true)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('scroll', onScroll, true)
+})
+
 </script>
 
 <template>

@@ -571,6 +571,8 @@
     "secondary_none": "Không",
     "secondary_translation": "Bản dịch",
     "secondary_romanization": "Phiên âm",
+    "secondary_no_translation": "Bài hát này không có bản dịch",
+    "secondary_unsupported": "Phiên âm không hỗ trợ ngôn ngữ này",
     "romanization_hint": "Phiên âm offline: tiếng Trung và Hàn.",
     "romanization_mandarin": "Lời chỉ có chữ Hán mặc định dùng Mandarin. Tên riêng có thể có cách đọc khác.",
     "dislike_track": "Không thích và bỏ qua",
@@ -964,7 +966,11 @@
     "save_failed": "Không lưu được bài hát. Kiểm tra cài đặt tải xuống.",
     "blocked_no_resolver": "Cần nguồn có thể tải bài này",
     "not_downloadable": "Không tải được",
-    "no_playlists": "Chưa có danh sách phát"
+    "no_playlists": "Chưa có danh sách phát",
+    "save_to_library": "Lưu vào thư viện",
+    "save_in_progress": "Đang tải xuống…",
+    "copy_row": "Sao chép \"Nghệ sĩ - Tiêu đề\"",
+    "copy_source": "Sao chép thông tin nguồn"
   },
   "lastfm": {
     "title": "Last.fm",

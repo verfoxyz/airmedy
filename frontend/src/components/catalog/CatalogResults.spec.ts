@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import CatalogResults from './CatalogResults.vue'
 import { usePlaylistsStore } from '@/stores/playlists'
+import type { ContextMenuItem } from '@/composables/useContextMenu'
 import * as CatalogService from '../../../bindings/airmedy/internal/infra/wails/catalogservice'
 import type {
   CatalogCoverDTO,
@@ -683,6 +684,153 @@ describe('CatalogResults', () => {
 
     expect(wrapper.find('[data-test="catalog-row"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('cloud_search.empty_title')
+    wrapper.unmount()
+  })
+
+  // --- Row context menu -----------------------------------------------------
+  //
+  // The menu mirrors the inline buttons and adds queue/save/copy. Actions are
+  // read from the built item list: the rendered menu teleports to <body>, and
+  // the labels are already mocked to their keys.
+
+  function menuItems(wrapper: ReturnType<typeof mountResults>, value: CatalogRowDTO): ContextMenuItem[] {
+    const vm = wrapper.vm as unknown as { buildRowMenuItems: (row: CatalogRowDTO) => ContextMenuItem[] }
+    return vm.buildRowMenuItems(value).filter((item) => !item.separator)
+  }
+
+  it('builds the row menu in the fixed order', () => {
+    const target = row()
+    const wrapper = mountResults({ sources: SOURCES, rows: [target] })
+
+    expect(menuItems(wrapper, target).map((item) => item.label)).toEqual([
+      'context_menu.play',
+      'context_menu.add_to_queue',
+      'context_menu.start_radio',
+      'cloud_search.add_to_playlist',
+      'cloud_search.save_to_library',
+      'cloud_search.download_anyway',
+      'cloud_search.copy_row',
+      'cloud_search.copy_source',
+    ])
+    wrapper.unmount()
+  })
+
+  it('disables playback and saving for a blocked row but keeps force-download', () => {
+    const blocked = row({ downloadable: false, blocked_reason: 'no_resolver' })
+    const wrapper = mountResults({ sources: SOURCES, rows: [blocked] })
+    const items = menuItems(wrapper, blocked)
+
+    expect(items[0].disabled).toBe(true) // play
+    expect(items[0].tooltip).toBe('cloud_search.blocked_no_resolver')
+    expect(items[1].disabled).toBe(true) // queue
+    expect(items[2].disabled).toBe(false) // radio only needs a title and artist
+    expect(items[3].disabled).toBe(true) // playlist
+    expect(items[4].disabled).toBe(true) // save
+    expect(items[5].disabled).toBe(false) // force download
+    expect(items[5].tooltip).toBe('cloud_search.blocked_no_resolver')
+    wrapper.unmount()
+  })
+
+  it('offers force-download only when the row is blocked', () => {
+    const wrapper = mountResults({ sources: SOURCES, rows: [row()] })
+    const items = menuItems(wrapper, row())
+
+    expect(items[5].disabled).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('replaces save with favorite for a row already in the library', () => {
+    const owned = row({ state: 'in_library', local_track_id: 'local-1' })
+    const wrapper = mountResults({ sources: SOURCES, rows: [owned] })
+    const items = menuItems(wrapper, owned)
+
+    expect(items[4].label).toBe('cloud_search.favorite')
+    expect(items[4].disabled).toBe(false)
+    // An imported file still plays from disk.
+    expect(items[0].disabled).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('disables saving with the in-flight label while a task exists', () => {
+    const downloading = row({ state: 'downloading' })
+    const wrapper = mountResults({ sources: SOURCES, rows: [downloading] })
+    const items = menuItems(wrapper, downloading)
+
+    expect(items[4].label).toBe('cloud_search.save_in_progress')
+    expect(items[4].disabled).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('lists the manual playlists as the playlist submenu', () => {
+    const wrapper = mountResults({ sources: SOURCES, rows: [row()] })
+    const playlists = usePlaylistsStore()
+    playlists.playlists = [
+      { id: 'pl-1', name: 'Road trip', is_smart: false },
+      { id: 'pl-2', name: 'Night', is_smart: true },
+    ] as never
+
+    expect(menuItems(wrapper, row())[3].children?.map((child) => child.label)).toEqual(['Road trip'])
+    wrapper.unmount()
+  })
+
+  it('emits queue, radio, save and playlist from the menu', () => {
+    const target = row()
+    const wrapper = mountResults({ sources: SOURCES, rows: [target] })
+    usePlaylistsStore().playlists = [{ id: 'pl-1', name: 'Road trip', is_smart: false }] as never
+    const items = menuItems(wrapper, target)
+
+    items[1].action?.()
+    items[2].action?.()
+    items[4].action?.()
+    items[3].children?.[0].action?.()
+
+    expect(wrapper.emitted('add-to-queue')?.[0]?.[0]).toMatchObject({ provider: 'wy' })
+    expect(wrapper.emitted('radio')).toHaveLength(1)
+    expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({ external_id: '509781655' })
+    expect(wrapper.emitted('add-to-playlist')?.[0]?.[1]).toBe('pl-1')
+    wrapper.unmount()
+  })
+
+  it('offers favorite from the menu for an imported match', () => {
+    const owned = row({ state: 'in_library', local_track_id: 'local-1' })
+    const wrapper = mountResults({ sources: SOURCES, rows: [owned] })
+
+    menuItems(wrapper, owned)[4].action?.()
+    expect(wrapper.emitted('favorite')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('copies the row text and the source identity', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const target = row()
+    const wrapper = mountResults({ sources: SOURCES, rows: [target] })
+    const items = menuItems(wrapper, target)
+
+    items[6].action?.()
+    items[7].action?.()
+    await flushPromises()
+
+    expect(writeText).toHaveBeenNthCalledWith(1, '周杰伦 - 晴天')
+    expect(writeText).toHaveBeenNthCalledWith(2, 'wy/509781655')
+    wrapper.unmount()
+  })
+
+  it('opens the row menu on right click and runs the chosen action', async () => {
+    const wrapper = mountResults({ sources: SOURCES, rows: [row()] })
+
+    await wrapper.find('[data-test="catalog-row"]').trigger('contextmenu')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const playItem = Array.from(document.querySelectorAll('div')).find(
+      (item) => item.textContent?.trim() === 'context_menu.play',
+    )
+    expect(playItem).toBeTruthy()
+    playItem!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+
+    expect(wrapper.emitted('play')?.[0]?.[0]).toMatchObject({ provider: 'wy', external_id: '509781655' })
     wrapper.unmount()
   })
 })
