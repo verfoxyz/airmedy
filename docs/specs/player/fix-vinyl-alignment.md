@@ -1,6 +1,6 @@
 # Bug：全屏封面与唱片中心不对齐、暂停时封面缩小
 
-> 状态：待开工
+> 状态：✅ 已完成（全屏封面去掉 `-translate-y-4`，与唱片共用 stage 中心；`PlayerArtwork` 新增 `pausedScale`（默认 `true`），全屏传 `false` 暂停不再缩到 80%；Vue 测试覆盖位移、暂停缩放、默认行为回归）
 > 现象：
 > 1. 全屏页封面中心与唱片中心不在同一点；
 > 2. 暂停时封面缩小（约 0.8），唱片不变。
@@ -30,11 +30,14 @@
 - 保留 `cursor-pointer`；
 - 若其它布局依赖该偏移，改为在 stage 上给统一 padding，而不是只移动封面。
 
-### 2.2 全屏不随暂停缩放
+### 2.2 暂停时封面与唱片**一起**缩小
 
-- `PlayerArtwork` 新增可选 prop `pausedScale?: boolean`（默认 `true`，保持迷你播放器/底栏行为）；
-- 全屏传入 `:paused-scale="false"` → 始终 `scale-100`；
-- 或者给唱片加同样的 `scale-[0.80]`（不推荐，缩小唱片观感差）。
+- 封面保持原有暂停行为：`isPlaying ? scale-100 : scale-[0.80]`（**不删**）；
+- 唱片同步缩到 `0.80`，与封面完全一致；
+- 唱片缩放必须加在**外层容器**（`.fullscreen-vinyl-peek`）上，而不是旋转中的 `.fullscreen-vinyl-disc`——否则 `rotate` 动画会与 `scale` 的 transform 互相覆盖；
+- 外层的 inline transform 需合并：`translate(-50%, -50%) translateX(<hover 位移>) scale(<1 | 0.80>)`；
+- 过渡时长与封面一致（`transition-all duration-700`），保证同时开始/结束；
+- 若之前给 `PlayerArtwork` 加了 `pausedScale` prop，应移除全屏的 `:paused-scale="false"`（该 prop 可保留供其它页面使用，也可回退掉）。
 
 ### 2.3 校验对齐
 
@@ -46,15 +49,16 @@
 
 **前端**
 
-- 暂停时封面类名不含 `scale-[0.80]`（全屏）；
-- 迷你播放器/底栏仍保留暂停缩小（回归）；
+- 暂停时封面为 `scale-[0.80]`（全屏，保持原行为）；
+- 暂停时唱片外层 transform 包含 `scale(0.8)`，播放时恢复 `scale(1)`；
+- 两者过渡时长一致；
 - FullScreenPlayer 中 PlayerArtwork 不含 `-translate-y-4`；
 - 封面与唱片容器都相对 stage 居中（`className` 断言）；
 - 切换模式后 stage 尺寸不变（回归）。
 
 **人工**
 
-1. 播放/暂停切换 → 封面大小不变，唱片大小一致；
+1. 播放/暂停切换 → 封面与唱片**同时**缩小/放大，尺寸一致；
 2. 悬停探出后移开 → 封面回到唱片同一中心；
 3. 切到唱片模式 → 唱片正好在封面原来的位置。
 
