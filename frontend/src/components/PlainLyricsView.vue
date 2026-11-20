@@ -20,7 +20,7 @@ defineProps<{
         class="leading-relaxed select-text"
       >
         <p class="text-lg md:text-xl font-medium text-white/70">{{ line.primary }}</p>
-        <p v-if="secondary?.[index] || line.secondary" class="text-base md:text-lg font-medium text-white/40 mt-0.5">{{ secondary?.[index] || line.secondary }}</p>
+        <p v-if="secondary?.[index]" class="text-base md:text-lg font-medium text-white/40 mt-0.5">{{ secondary[index] }}</p>
       </div>
     </TransitionGroup>
   </div>

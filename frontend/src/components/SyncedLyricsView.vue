@@ -185,7 +185,7 @@ onUnmounted(() => {
           :style="domAppearance(index)"
         >
           <div data-lyric-primary><KaraokeText :line="line" :position="!gpuReady && !isBrowsing && index === activeIndex ? currentPosition : undefined" /></div>
-          <div v-if="secondary?.[index] || line.secondary" data-lyric-secondary class="text-lg md:text-2xl font-bold mt-1 opacity-80">{{ secondary?.[index] || line.secondary }}</div>
+          <div v-if="secondary?.[index]" data-lyric-secondary class="text-lg md:text-2xl font-bold mt-1 opacity-80">{{ secondary[index] }}</div>
         </div>
       </div>
     </TransitionGroup>

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
-import { useRomanization } from '../composables/useRomanization'
+import { computed } from 'vue'
 import PlainLyricsView from './PlainLyricsView.vue'
-import RomanizationToggle from './RomanizationToggle.vue'
 import SyncedLyricsView from './SyncedLyricsView.vue'
+import LyricsSecondaryControl from './lyrics/LyricsSecondaryControl.vue'
 import { useLyrics } from '../composables/useLyrics'
+import { useLyricsSecondary } from '../composables/useLyricsSecondary'
 import { useAppStore } from '../stores/app'
+import type { Lyric } from '../../bindings/airmedy/internal/domain/models'
 
 const props = defineProps<{
-  lyrics?: string
+  /** The whole lyric row: the content is rendered, the translation is the second line. */
+  lyrics?: Lyric
   isLoading?: boolean
   currentPosition?: number
   immersive?: boolean
@@ -19,12 +21,20 @@ const emit = defineEmits<{
   seek: [time: number]
 }>()
 
-const { isSynced, syncedLines, plainLines } = useLyrics(toRef(props, 'lyrics'))
+const content = computed(() => props.lyrics?.content)
+const { isSynced, syncedLines, plainLines } = useLyrics(content)
 const appStore = useAppStore()
-const mainLines = computed(() => isSynced.value ? syncedLines.value.map(line => line.text) : plainLines.value.map(line => line.primary))
-const { supported, mandarinDefault, enabled, secondary, toggle } = useRomanization(
-  mainLines, computed(() => !!props.romanization && !props.isLoading),
-)
+const lineTimes = computed(() => isSynced.value ? syncedLines.value.map(line => line.time) : [])
+const {
+  mode, options, secondaryLines, showSecondaryControl, select, navigate,
+} = useLyricsSecondary({
+  isSynced,
+  syncedLines,
+  plainLines,
+  translationContent: computed(() => props.lyrics?.translation_content),
+  lineTimes,
+  romanizationAllowed: computed(() => !!props.romanization && !props.isLoading),
+})
 </script>
 
 <template>
@@ -43,7 +53,7 @@ const { supported, mandarinDefault, enabled, secondary, toggle } = useRomanizati
 
     <!-- Empty state -->
     <div
-      v-else-if="!lyrics"
+      v-else-if="!content"
       class="flex-1 flex flex-col items-center justify-center text-white/20 p-12 text-center"
     >
       <p class="text-lg font-medium text-white/40">{{ $t('player.lyrics_not_available') }}</p>
@@ -55,7 +65,7 @@ const { supported, mandarinDefault, enabled, secondary, toggle } = useRomanizati
       v-else-if="isSynced"
       class="flex-1 min-h-0"
       :lines="syncedLines"
-      :secondary="secondary"
+      :secondary="secondaryLines"
       :current-position="currentPosition ?? 0"
       :immersive="immersive"
       :lyrics-glow="appStore.lyricsGlow"
@@ -67,11 +77,12 @@ const { supported, mandarinDefault, enabled, secondary, toggle } = useRomanizati
       v-else
       class="flex-1 min-h-0"
       :lines="plainLines"
-      :secondary="secondary"
+      :secondary="secondaryLines"
     />
-    <Teleport v-if="romanization && supported" to="#fullscreen-lyrics-actions">
-      <RomanizationToggle
-        :enabled="enabled" :mandarin-default="mandarinDefault" @activate="toggle()"
+    <Teleport v-if="showSecondaryControl" to="#fullscreen-lyrics-actions">
+      <LyricsSecondaryControl
+        :options="options" :mode="mode" testid="fullscreen-secondary"
+        @select="select" @navigate="navigate"
       />
     </Teleport>
   </div>

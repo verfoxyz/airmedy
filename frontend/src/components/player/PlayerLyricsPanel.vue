@@ -2,9 +2,10 @@
 import { Mic2, X } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import LyricsView from '../PlayerLyrics.vue'
+import type { Lyric } from '../../../bindings/airmedy/internal/domain/models'
 
 defineProps<{
-  lyrics?: string
+  lyrics?: Lyric
   loading: boolean
   position: number
 }>()

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import LyricsView from '../PlayerLyrics.vue'
+import type { Lyric } from '../../../bindings/airmedy/internal/domain/models'
 
 defineProps<{
-  lyrics?: string
+  lyrics?: Lyric
   loading: boolean
   position: number
 }>()

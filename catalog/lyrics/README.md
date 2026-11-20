@@ -444,12 +444,20 @@ an empty timestamped line when it is the only record for that time so Enhanced L
 word-end timing is unchanged. A file with no repeated timestamps renders exactly as
 before.
 
-The lyrics drawer exposes a three-way radio — `none` / `translation` / `romanization` —
-persisted as `app_settings.lyrics_secondary_mode` (`none | translation | romanization`).
+The lyrics drawer and the fullscreen lyrics panel expose the same three-way radio —
+`none` / `translation` / `romanization` — persisted as
+`app_settings.lyrics_secondary_mode` (`none | translation | romanization`). Both
+surfaces consume one composable (`frontend/src/composables/useLyricsSecondary.ts`)
+and one control (`components/lyrics/LyricsSecondaryControl.vue`); the fullscreen
+control is teleported into `#fullscreen-lyrics-actions`. The fullscreen panel
+receives the whole `Lyric` row, so `translation_content` reaches the second line.
 A fresh install defaults to `translation`, so a translated lyric shows its translation;
 existing installs map the old `romanization_enabled` boolean to `romanization`/`none`.
-An option a track cannot satisfy (no translation, unsupported script) is disabled and
-renders no empty line, but the stored choice is not overwritten.
+An option a track cannot satisfy (no translation, unsupported script) is disabled,
+carries `player.secondary_no_translation` / `player.secondary_unsupported` as its
+tooltip, and renders no empty line, but the stored choice is not overwritten. The
+modes are exclusive: choosing `none` hides an inline bilingual secondary too.
+Arrow keys cycle the enabled options in both surfaces.
 
 ## Frontend Display
 
@@ -548,9 +556,12 @@ lines, and resets the backend-owned session preference to off. The session
 preference itself is initially off and is not persisted across app restarts.
 The romanization session store retains only the latest successful frontend result
 so another lyric surface can render it on its first frame; each mounted renderer
-still cancels on input change, disabling and unmount, and rejects stale responses. Converted lines
-replace bilingual secondary text; unsupported/failed lines retain bilingual.
-While conversion is pending or fails, existing text stays visible. The primary
+still cancels on input change, disabling and unmount, and rejects stale responses.
+The mini player keeps its binary toggle: converted lines replace bilingual secondary
+text, unsupported/failed lines retain bilingual, and existing text stays visible
+while conversion is pending or fails. The drawer and the fullscreen panel are
+mode-driven instead, so choosing romanization hides the bilingual secondary until
+that track's conversion arrives. The primary
 line arrays remain unchanged, preserving browse mode. In fullscreen, the drawer,
 and the floating mini player, secondary text changes during auto-follow preserve
 the active primary line's viewport position before the next paint. GPU row placement

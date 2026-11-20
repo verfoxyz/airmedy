@@ -355,7 +355,7 @@ onUnmounted(() => {
         <div data-fullscreen-player-interactive="true" class="flex items-center w-[160px] justify-end" style="-webkit-app-region: no-drag">
           <div class="relative">
             <div id="fullscreen-lyrics-actions"
-              class="absolute right-full top-1/2 -translate-y-1/2 mr-2 w-10 h-10 transition-opacity duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]"
+              class="absolute right-full top-1/2 -translate-y-1/2 mr-2 h-10 w-max transition-opacity duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]"
               :class="store.isLyricsOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'" />
             <TabSwitcher v-model="activeTab" :options="tabOptions" />
           </div>
@@ -492,10 +492,10 @@ onUnmounted(() => {
               :inert="!store.isLyricsOpen" :aria-hidden="!store.isLyricsOpen"
               @transitionend="finishLyricsClose">
               <PlayerLyricsPanel v-if="renderLyrics && appStore.highContrastLyrics" key="high-contrast-lyrics"
-                :lyrics="store.lyrics?.content" :loading="store.lyricsLoading" :position="store.position"
+                :lyrics="store.lyrics" :loading="store.lyricsLoading" :position="store.position"
                 @close="store.closeAllDrawers()" @seek="(time) => store.seek(time)" />
               <ImmersiveLyricsPanel v-else-if="renderLyrics" key="immersive-lyrics"
-                :lyrics="store.lyrics?.content" :loading="store.lyricsLoading" :position="store.position"
+                :lyrics="store.lyrics" :loading="store.lyricsLoading" :position="store.position"
                 @close="store.closeAllDrawers()" @seek="(time) => store.seek(time)" />
             </div>
           </div>

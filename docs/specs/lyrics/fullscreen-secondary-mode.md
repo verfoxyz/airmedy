@@ -1,6 +1,7 @@
 # 任务：全屏歌词增加「原文 / 翻译 / 罗马化」单选
 
-> 状态：待开工
+> 状态：✅ 已完成（2026-11-20）
+> 完成内容：新增 `useLyricsSecondary`（模式、对齐、可用性、方向键、罗马化开关）与 `components/lyrics/LyricsSecondaryControl.vue`；抽屉改为消费两者；`PlayerLyrics` 接收完整 `Lyric`，全屏普通/沉浸两面板共享三选一控件（Teleport 到 `#fullscreen-lyrics-actions`）；不可用项置灰并带 `player.secondary_no_translation` / `player.secondary_unsupported` 提示；新增两个 key 的 12 语言文案。自动测试见 `useLyricsSecondary.spec.ts`、`LyricsSecondaryControl.spec.ts`、`PlayerLyrics.spec.ts`、`LyricsDrawer.spec.ts`。
 > 现象：歌词抽屉已有三选一的辅助行控件，全屏歌词没有，且全屏只拿到 `lyrics.content`，翻译数据在传递中丢失
 > 关联：`LyricsDrawer.vue`（已有实现）、`PlayerLyrics.vue`、`ImmersiveLyricsPanel`、`useLyricTranslation`、`useRomanization`
 
