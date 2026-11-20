@@ -168,3 +168,6 @@ Thumbs.db
 *.bak
 AGENTS.md.backup.*
 /.codeartsdoer/
+
+# Local agent MCP config (machine-specific absolute paths)
+/.trae/
