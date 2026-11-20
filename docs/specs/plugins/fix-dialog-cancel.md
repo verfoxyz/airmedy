@@ -1,6 +1,6 @@
 # Bug：插件导入对话框点取消会显示 RuntimeError
 
-> 状态：待开工
+> 状态：✅ 已完成（新增 `isDialogCancelled`；插件导入/导出、下载目录、歌词目录、库文件夹与 M3U8 导入的对话框取消均静默，真实错误照常显示）
 > 现象：设置 → 插件 →「导入插件」→ 在文件对话框点取消，页面出现 `RuntimeError: cancelled by user`
 > 关联：`import-plugin.md`、`export-plugin.md`
 

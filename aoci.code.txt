@@ -88,7 +88,7 @@ README.md[SB9L]: F:播放契约：播放暂停与 seek、队列与 shuffle/repea
 README.md[SB7L]: F:歌单契约：LexoRank 有序成员、智能歌单规则树、收藏虚拟歌单、移动端 reconciliation 与 M3U8 | R:code:internal/app/playlist/playlist_service.go, code:internal/app/playlist/smart_rules.go, code:internal/infra/sqlite/playlist_repository.go | A:GetTracks, AddTrack, MoveTrack, CreateSmart | S:Favorites 是虚拟歌单，不得使用 playlist_tracks 成员关系；智能歌单禁止手工增删；移动 mutation 以设备加 mutation_id 幂等且删除保留 tombstone
 
 ===/<repository>/catalog/plugins/===
-README.md[SE8L]: F:插件宿主契约：stdio JSON-RPC 子进程、manifest 能力与 provider 路由、storage.* KV 与权限闸门 | R:code:internal/domain/plugin.go, code:internal/app/plugin/service.go, code:internal/infra/pluginhost/host.go | A:PluginHost, Call, Start, Close | S:provider 专属逻辑不得进入 internal/；没有 owner 的 provider 必须报 ErrStreamUnavailable，绝不回退内置源；permissions.kv 缺失即拒绝 storage.*
+README.md[SE8L]: F:插件宿主契约：stdio JSON-RPC 子进程、manifest 能力与 provider 路由、storage.* KV 与权限闸门 | R:code:internal/domain/plugin.go, code:internal/app/plugin/service.go, code:internal/infra/pluginhost/host.go | A:PluginHost, Call, Start, Close | S:provider 专属逻辑不得进入 internal/；没有 owner 的 provider 必须报 ErrStreamUnavailable，绝不回退内置源；permissions.kv 缺失即拒绝 storage.*；导出按 plugins/<id> 打包 zip，排除日志/暂存/node_modules，运行中先停后重启；文件对话框取消静默
 
 ===/<repository>/catalog/remote/===
 README.md[SN7M]: F:局域网遥控契约：HTTP 加 WebSocket 控制服务、4 位 PIN 鉴权、播放状态广播与内置 SPA | R:code:internal/app/remoteserver/handler.go, code:internal/app/remoteserver/hub.go, code:internal/infra/wails/remote_server_service.go | A:/ws, /api/settings, /artwork/{key} | S:密码变更必须立即失效所有会话；本地地址按以太网、WiFi、VPN、虚拟、链路本地排序，前端取首个作为主访问地址
@@ -103,7 +103,7 @@ README.md[SC7M]: F:应用设置契约：单行 app_settings 的强类型模型�
 README.md[SN8M]: F:桌面到移动端库同步 v1：桌面不可变计划、MQTT 请求与回执、局域网 HTTP 资源拉取与 Ed25519 签名 | R:code:internal/app/mobilesync/service.go, code:internal/infra/wails/mobile_library_sync_service.go | A:library.sync.request, library.sync.receipt, /mobile-sync/v1/plans | S:只有最终 complete 回执才结束计划；移动端必须在原子应用完成后才删旧镜像；签名输入是 signature 置空的紧凑 JSON
 
 ===/<repository>/catalog/ui/===
-README.md[SU8L]: F:前端 UI 契约：Vue 3 加 Vite 加 Tailwind v4 加 Pinia、哈希路由、搜索页、主题变量、虚拟列表与设置面板 | R:code:frontend/src/stores/search.ts, code:frontend/src/components/catalog/CatalogResults.vue | A:SearchView, TrackTable, MainLayout | S:颜色只能来自主题 token；轨道列表必须虚拟滚动；本地与云端搜索各用独立 store，切模式不能显示旧关键词的结果
+README.md[SU8L]: F:前端 UI 契约：Vue 3 加 Vite 加 Tailwind v4 加 Pinia、哈希路由、搜索页、主题变量、虚拟列表与设置面板 | R:code:frontend/src/stores/search.ts, code:frontend/src/components/catalog/CatalogResults.vue | A:SearchView, TrackTable, MainLayout | S:颜色只能来自主题 token；轨道列表必须虚拟滚动；本地与云端搜索各用独立 store，切模式不能显示旧关键词的结果；Last.fm 刷新以 match_key 差集判定 changed 并据此播放动画
 
 ===/<repository>/docs/===
 README.md[SG5T]: F:docs 目录索引：记录尚未实现的插件接口决策与 Windows 构建的实机约束 | R:- | A:- | S:本文内容均为实机验证事实，变更时原位更新，不在旧结论下追加更正
@@ -170,7 +170,7 @@ row-context-menu.md[SU3T]: F:已完成任务：useLastFmRowMenu 补齐播放、�
 similar-tracks-recommendations.md[SU4T]: F:已完成任务：相似歌曲推荐优先 track.getSimilar，空结果走相似艺人热门曲兜底 | R:- | A:- | S:只对返回空的种子走艺人兜底；本地已有曲目保留并标记 in_library，不作过滤
 single-request-top-tracks.md[SW4S]: F:已完成 MVP：一次 user.getTopTracks 返回全部曲目，五源各一 worker 后台匹配并事件更新行 | R:- | A:- | S:每首每源最多查一次；5 个 worker 各自只查自己的源；匹配缓存 30 分钟
 weekly-echo.md[SU4S]: F:已完成任务：每周回响歌单 kind=weekly_echo，按周区间拉取曲目与 playcount，支持历史周切换 | R:- | A:- | S:周区间必须来自 getWeeklyChartList，任意 from/to 会返回空；kind 用 weekly_echo:<from> 编码每周一份
-refresh-feedback.md[SU3S]: F:待开工规格：歌单刷新反馈——逐行入场、单次转圈、文字按钮与移除卡片更多 | R:- | A:- | S:Changed=true 才播动画；逐行仅首屏 20 行；移除卡片更多与右键刷新全部
+refresh-feedback.md[SU3S]: F:已完成规格：歌单刷新反馈——逐行入场、单次转圈、文字按钮与移除卡片更多 | R:- | A:- | S:Changed=true 才播动画；逐行仅首屏 20 行；周榜用本地差集
 
 ===/<repository>/docs/specs/library-sync/===
 fix-sync-progress-stall.md[SM5S]: F:已完成修复记录：全量重建每秒发约 5000 条进度事件塞满 FIFO，完成事件被积压，弹窗卡死 | R:code:internal/app/library/service.go | A:newProgressEmitter, syncProgressInterval | S:进度最多每 100ms 一条，首尾必发；完成事件不受节流，后台同步不弹窗
@@ -221,6 +221,8 @@ sticky-bar.md[SU4T]: F:已完成任务：所有歌单详情改为整页滚动加
 host-recommend-capability.md[SE5S]: F:待开工任务：宿主新增只读插件能力 recommend.tracks，插件返回候选曲目，宿主做新颖性过滤、五源匹配、持久化与播放 | R:- | A:MethodRecommendTracks, RecommendTracks | S:宿主不知道具体插件，账号、token 与 API 细节全在插件内；插件默认关闭须显式启用；宿主不要求 provider 与 external_id，匹配源由宿主决定
 import-plugin.md[SE4T]: F:已完成任务：设置到插件新增导入插件，zip 用标准库、7z 用外部命令，安全解压到临时目录后校验 manifest，同 id 冲突确认后原子替换 | R:- | A:- | S:7z 用外部 7z 或 7za 不引入新 Go 依赖；拒绝穿越、绝对路径与符号链接，限 512MB、5000 文件、256MB 单文件；导入后不自动启用
 plugin-listenbrainz.md[SE5S]: F:待开工任务，插件侧：ListenBrainz 推荐插件调用推荐接口拿 MBID 与 score，经 MusicBrainz 解析元数据后按 recommend.tracks 返回 | R:- | A:- | S:读接口不需 token，未填用户名返回 auth；MusicBrainz 限 1 req/s 且须带 User-Agent；每次最多解析 20 条，失败跳过；无推荐按空处理
+export-plugin.md[SU3T]: F:已完成任务：插件导出压缩包与导入图标修正 | R:- | A:- | S:导出模式只留行内导出按钮；zip 排除日志/暂存/node_modules；运行中先停后重启
+fix-dialog-cancel.md[SU3T]: F:已完成修复：插件导入对话框取消被误报为 RuntimeError | R:- | A:- | S:取消 = 无操作；匹配 cancelled/canceled by user；真实错误照常显示
 
 ===/<repository>/docs/specs/roadmap/===
 remaining-tasks.md[SW4S]: F:任务清单：Step 0 至 3 已完成，Step 4 曲目右键与 Step 5 网络代理待开工，按 Step 顺序执行并逐步提交 | R:- | A:- | S:不改已应用迁移，新编号从 000098 起；每 Step 单独提交并跑该步测试，不攒到最后；遇文档与现状不一致先记录再问
@@ -395,17 +397,17 @@ AboutSettings.vue[SC4S]: F:关于页：应用信息、赞助链接与数据目�
 ArtistAliasSettings.vue[SC5S]: F:艺人别名设置：增删别名对、启停并展示来源 | R:- | A:add, errorKeyFor | S:自动学习别名只能禁用不能删；后端错误按文案映射 locale key；自别名被拒
 DelimiterInput.vue[SC4S]: F:分隔符输入：以 chip 形式增删分隔符并校验 | R:- | A:validate, addChip | S:单个分隔符最长五字符且不可重复；空列表表示禁用拆分；空输入退格删末项
 DislikeSettings.vue[SC5S]: F:不喜欢设置：列出屏蔽项并控制删文件开关 | R:- | A:setPurge, remove | S:开删除开关先确认取消不写；关则立即生效；移除只删屏蔽记录不删文件
-DownloadSettings.vue[SC6M]: F:下载设置：目录、音质、命名、缓存上限、流音质与重复缓存清理 | R:- | A:scanDuplicates, cleanDuplicates | S:空目录用默认路径不存绝对路径；翻译依赖歌词开关；清理前先扫描确认防重复删
+DownloadSettings.vue[SC6M]: F:下载设置：目录、音质、命名、缓存上限、流音质与重复缓存清理 | R:- | A:scanDuplicates, cleanDuplicates | S:空目录用默认路径不存绝对路径；翻译依赖歌词开关；清理前先扫描确认防重复删；目录选择取消静默
 GeneralSettings.vue[SC5S]: F:常规设置：登录启动、托盘、更新检查、语言、主题与主色 | R:- | A:toggleShowTrayIcon | S:托盘开关在 Windows 与 Linux 隐藏；切换托盘弹重启提示；主题含 system 与 black
-IntegrationsSettings.vue[SC6M]: F:集成设置：Last.fm 连接、封面与歌词来源、子文件夹与罗马音 | R:- | A:connectLastFm, validateSubfolder | S:子目录名禁斜杠与点点；Last.fm 错误按端口占用与超时映射；连接事件回调须释放
-LibrarySettings.vue[SC7L]: F:曲库设置：监视目录、分隔符、别名、分析进度与失败重试 | R:- | A:applyAnalysisProgress, repairDurations | S:先订阅事件再取初始快照防旧进度覆盖；分隔符合并后提示需重扫；worker 数松手才写
+IntegrationsSettings.vue[SC6M]: F:集成设置：Last.fm 连接、封面与歌词来源、子文件夹与罗马音 | R:- | A:connectLastFm, validateSubfolder | S:子目录名禁斜杠与点点；Last.fm 错误按端口占用与超时映射；连接事件回调须释放；歌词目录选择取消静默
+LibrarySettings.vue[SC7L]: F:曲库设置：监视目录、分隔符、别名、分析进度与失败重试 | R:- | A:applyAnalysisProgress, repairDurations | S:先订阅事件再取初始快照防旧进度覆盖；分隔符合并后提示需重扫；worker 数松手才写；添加文件夹取消静默
 LxSourceRow.vue[SC4S]: F:lx 源单行：上下移按钮、名称、平台标签、开关与删除 | R:- | A:canMoveUp, statusText | S:排序用按钮非拖拽以便键盘与读屏；标签由页面翻译本组件只展示
 LxSourcesSettings.vue[SC6M]: F:lx 自定义源页：导入、启停、排序与删除源 | R:- | A:moveSource, runAction | S:顺序即优先级由插件做回退核心只存列表；移动后乐观更新防列表闪回；取消导入不算错误
 MobileDevicesSettings.vue[SI6M]: F:移动设备设置：配对二维码、局域网广播倒计时与已信任设备列表 | R:- | A:pairingURL, revoke | S:广播计时器卸载须清理；撤销在同步中禁止；三个事件回调都须释放
 NetworkAddressList.vue[SN4T]: F:网络地址列表：按接口类型展示地址，可选中与复制访问地址 | R:- | A:getInterfaceIcon, getInterfaceLabel | S:复制按钮阻止冒泡与默认；地址标注接口类型而非裸 IP
 PlaybackSettings.vue[SC6M]: F:播放设置：防休眠、指示点、EQ、立体声宽度、交叉淡入与响度归一化 | R:- | A:onLufsRelease, onCrossfadeToggle | S:LUFS 与宽度滑块拖动时只更新本地值松手才写；交叉淡入秒数为零表示关闭；归一化依赖分析开启
-PluginRow.vue[SE5M]: F:插件单行：开关、状态点、能力标签、网络与存储声明及错误展开 | R:- | A:statusTone, settingNumber | S:网络图标是声明非实时态不随连接变；禁用插件也显示声明；数字设置按声明 min max 钳制取整
-PluginsSettings.vue[SE6M]: F:插件页：列表、启停、导入压缩包、重扫与打开 lx 源列表 | R:- | A:runImport, setEnabled | S:同 id 冲突弹覆盖确认而非报错；插件目录由后端提供不写死 locale；扫描失败仍重载好插件
+PluginRow.vue[SE5M]: F:插件单行：开关、状态点、能力标签、网络与存储声明、错误展开与导出模式 | R:- | A:statusTone, settingNumber | S:网络图标是声明非实时态不随连接变；禁用插件也显示声明；数字设置按声明 min max 钳制取整；导出模式隐藏徽标状态开关与设置，只留导出按钮
+PluginsSettings.vue[SE6M]: F:插件页：列表、启停、导入压缩包、导出模式、重扫与打开 lx 源列表 | R:- | A:runImport, setEnabled, exportPlugin | S:同 id 冲突弹覆盖确认而非报错；插件目录由后端提供不写死 locale；扫描失败仍重载好插件；导入导出对话框取消不报错也不清旧提示
 RemoteServerSettings.vue[SN6M]: F:遥控服务设置：启停、PIN 管理、访问地址与二维码 | R:- | A:savePin, copyUrl | S:PIN 仅四位数字；重生成与复制各有防抖；优先选以太网或 WiFi 的私网地址
 SettingExpandableRow.vue[SC3T]: F:可展开设置行：SettingRow 加按 expanded 切换的展开区 | R:- | A:- | S:展开区带高度过渡；control 槽放开关；展开内容由调用方提供
 SettingRow.vue[SC3T]: F:通用设置行：标题、描述、leading 图标与默认控件槽 | R:- | A:- | S:支持 title 与 description 插槽覆盖；noTitleWrap 时长标题可截断
@@ -413,7 +415,7 @@ SettingSection.vue[SC3T]: F:设置分组：图标与标题，rows 或 panel 两�
 SourceOrderSettings.vue[SC6M]: F:搜索源设置：拖拽或上下按钮排序与逐源启停 | R:- | A:persistOrder, setEnabled | S:停用源保留位置且只影响新搜索；保存失败回滚顺序与禁用列表；保存中不重复提交
 SyncProgressDialog.vue[SC4T]: F:同步进度弹窗：按 sync、optimize、deleting 显示标题与进度 | R:- | A:progressPercent | S:删除态不显示进度条；关闭回调为空由 store 控制；百分比按 current 除 total
 lxSourceTypes.ts[SC4T]: F:lx 源列表与行标签的类型别名，复用 Wails 生成的线格式 | R:code:internal/infra/wails/lx_sources_service.go | A:LxSource, LxSourcesState | S:生成模型是线格式真相源；别名只为组件与测试统一导入名
-pluginTypes.ts[SC4T]: F:插件行信息与标签的类型别名，PluginInfo 直取生成的 DTO | R:code:internal/infra/wails/plugin_service.go | A:PluginInfo, PluginRowLabels | S:标签由页面翻译使行组件无 i18n 依赖；storage 徽章描述已强制权限
+pluginTypes.ts[SC4T]: F:插件行信息与标签的类型别名，PluginInfo 直取生成的 DTO | R:code:internal/infra/wails/plugin_service.go | A:PluginInfo, PluginRowLabels | S:标签由页面翻译使行组件无 i18n 依赖；storage 徽章描述已强制权限；导出标签同样由页面翻译
 
 ===/<repository>/frontend/src/composables/===
 useAddToPlaylistMenu.ts[SC3T]: F:构造新建歌单菜单项，打开带曲目的创建对话框 | R:- | A:buildCreatePlaylistItems | S:trackIDs 可为函数以延迟求值；菜单项后紧跟分隔线
@@ -461,6 +463,8 @@ moodPlaylistFields.ts[SB4T]: F:心情歌单的矩形区域与配置互转及校�
 queue.ts[SC3T]: F:最大队列长度的联合类型、默认值与选项 | R:- | A:MAX_QUEUE_SIZE_OPTIONS, isMaxQueueSize | S:默认 1000；类型与选项单一来源，新增值只改常量
 smartPlaylistFields.ts[SB5M]: F:智能歌单的规则树、字段规格、限制与编辑归一化 | R:- | A:normalizeGroupForEditor, emptyGroup | S:规则树编辑时展平为两级；空值按默认而非信任存储形状
 trackSort.ts[KC4T]: F:按专辑分组曲目并组内按碟号与曲号排序 | R:- | A:sortTracksGrouped | S:未知专辑排末尾；组内按 disc 与 track 号升序
+lastfmRefreshFeedback.ts[CU3T]: F:Last.fm 刷新反馈标记：内存记录内容已变的列表，供详情页入场动画消费一次 | R:code:frontend/src/views/LastFmView.vue, code:frontend/src/views/LastFmListView.vue | A:markLastFmListFresh, consumeLastFmListFresh | S:标记按 base kind 存储；消费即清除；仅进程内有效，重启后丢失
+wailsError.ts[CG3T]: F:Wails 对话框取消识别：把 cancelled/canceled by user 的错误视为无操作 | R:code:frontend/src/components/settings/PluginsSettings.vue | A:isDialogCancelled | S:只用于文件与保存对话框；容忍两种拼写；不吞真实错误
 
 ===/<repository>/frontend/src/locales/===
 de.json[SL5L]: F:德语 i18n 文案目录，与其他语言共用同一 key 结构 | R:- | A:- | S:新增 key 须同步全部 12 个语言文件；占位符名保持与源码一致
@@ -509,12 +513,12 @@ DownloadsView.vue[AU5S]: F:下载任务页：四标签、虚拟列表、取消�
 GenreDetailView.vue[AU4S]: F:流派详情：分组专辑与曲目，按 id 加载 | R:- | A:loadGenreDetails, isStale | S:同步 token 判陈旧；曲目按专辑分组；事件重载静默
 GenresView.vue[AU4T]: F:流派列表：按名排序并嵌套详情路由 | R:- | A:loadGenres, onPlay | S:列表与详情为嵌套路由；事件重载静默；按名字排序
 HomeView.vue[AU3T]: F:首页：概览与分析两标签，按时段切换问候语 | R:- | A:overviewTitle | S:副标题按小时取三句轮播；两标签共享同一头部
-LastFmListView.vue[AU6L]: F:Last.fm 单列表：行流式填充、刷新、播放与右键动作 | R:- | A:planLastFmPlayback, isWeeklyEcho | S:流式为匹配中的行留占位；周榜用区间标签；匹配中项禁用播放
-LastFmView.vue[AU6L]: F:Last.fm 总览：每张持久列表一张卡，打开只读库 | R:- | A:planLastFmPlayback | S:仅首访或刷新花费 Last.fm 请求；匹配在后台填入行
+LastFmListView.vue[AU6L]: F:Last.fm 单列表：行流式填充、刷新、播放与右键动作，变更时逐行入场 | R:- | A:planLastFmPlayback, isWeeklyEcho, playRowEntrance | S:流式为匹配中的行留占位；周榜用区间标签；匹配中项禁用播放；刷新用后端 changed，周榜对比 match_key，首屏 20 行错峰入场
+LastFmView.vue[AU6L]: F:Last.fm 总览：每张持久列表一张卡，打开只读库，刷新提供完成反馈 | R:- | A:planLastFmPlayback, refreshList | S:仅首访或刷新花费 Last.fm 请求；匹配在后台填入行；卡片只剩刷新按钮，changed 时打 fresh 标记并播 400ms 完成转动；顶部为文字图标按钮与自动刷新开关
 MiniPlayerWindowView.vue[AU3T]: F:迷你播放器窗口：包裹悬浮播放器并同步窗口显示 | R:- | A:- | S:挂载时保存并改写背景色，卸载还原；窗口显示时同步播放状态
 MobileLibrarySyncView.vue[AU5M]: F:移动库同步页：按设备与范围选择曲目并推送 | R:- | A:currentScope, canSync | S:范围用排序后的 id 保证幂等；同步中禁止重入；先算所需空间
 PlaylistDetailView.vue[AU6L]: F:歌单详情：曲目表、悬浮栏、封面与智能规则编辑 | R:- | A:stickyMoreItems | S:哨兵滚出才显示悬浮栏；编辑移出本歌单的曲目；收藏为虚拟歌单
-PlaylistsView.vue[AU5M]: F:歌单列表：网格视图与新建、右键管理 | R:- | A:loadPlaylists | S:收藏有独立 DB 行但不入普通列表；智能歌单禁手工增删
+PlaylistsView.vue[AU5M]: F:歌单列表：网格视图与新建、右键管理 | R:- | A:loadPlaylists | S:收藏有独立 DB 行但不入普通列表；智能歌单禁手工增删；M3U8 导入对话框取消静默
 RecentlyAddedView.vue[AU4T]: F:最近添加：网格展示最近曲目并播放 | R:- | A:loadRecentlyAdded, playTrack | S:取最近 50 首；事件重载静默；播放从被点行开始
 SearchView.vue[AU5M]: F:搜索页：本地与云端结果切换，来源筛选与保存 | R:- | A:- | S:本地与云端用独立 store；切模式不显示旧关键词结果
 SettingsView.vue[AU5S]: F:设置页：按分类切换各设置面板 | R:- | A:activeCategory | S:lx 源用 plugins-lx 单段分类避免 404；移动同步按路由名判定
@@ -600,7 +604,7 @@ match_cache.go[AA7L]: F:持久匹配缓存：按结果类型设 TTL、读写缓�
 module.go[FA5S]: F:lastfm 模块的 FX 装配与窄端口绑定 | R:- | A:Module | S:各仓储依赖为可选，缺失时降级内存态；失败回调换源重试
 radio.go[AA7L]: F:Last.fm 电台：相似种子队列、自动补充、源匹配与排除近期播放 | R:- | A:StartRadio, ScheduleRefill, resolveIdentity | S:不足 5 首才补充；当前曲目不在队列即停；每批超时 2 分钟
 recommend.go[AA8L]: F:推荐器核心：种子聚合、相似曲目与艺人、源匹配队列与状态管理 | R:- | A:Recommender, GetRecommendations, matchSources | S:种子不作推荐；匹配并发≤4；失败源跳过；页面先返回再后台匹配
-recommendation_lists.go[AA7L]: F:推荐列表持久化：卡片汇总、单列表读取刷新与匹配状态恢复 | R:- | A:ListRecommendationLists, GetRecommendationList, RefreshRecommendationItem | S:失败刷新保留旧列表；单行重匹配绕过共享缓存；周榜按周存储
+recommendation_lists.go[AA7L]: F:推荐列表持久化：卡片汇总、单列表读取刷新与匹配状态恢复，刷新返回变更结果 | R:- | A:ListRecommendationLists, GetRecommendationList, RefreshRecommendationItem, RefreshRecommendationList | S:失败刷新保留旧列表；单行重匹配绕过共享缓存；周榜按周存储；刷新按 match_key 前后差集返回 Added/Removed/Changed，store 缺失时恒为未变更
 scrobble_queue.go[AA6M]: F:scrobble 持久队列：入队、指数退避重试、批量提交与清理 | R:- | A:flushPendingScrobbles, postScrobbleBatch, backoffFor | S:每批≤50；同曲同时间戳只入队一次；超 20 次或 30 天丢弃
 seeds.go[AA7L]: F:推荐种子：本地听歌信号与 Last.fm 合并排序、按周轮换与冷启动兜底 | R:- | A:weeklyRecommendationSeeds, buildRecommendationSeeds, rotateRecommendationSeeds | S:有本地历史时 Last.fm 种子≤40%；周轮换保留一半上周种子
 service.go[AI7L]: F:Last.fm 服务：回环登录换取 session、keyring 存储、scrobble 与 love | R:- | A:Connect, CompleteAuth, handleScrobble | S:session 只存 OS keyring；scrobble 先入队再发；未连接不发请求
@@ -670,6 +674,7 @@ lyrics.go[AE5S]: F:插件歌词适配：按 provider 路由 lyric.fetch 并要�
 module.go[FE4T]: F:plugin 模块的 FX 装配：启动扫描、启用自动启动与关闭 | R:- | A:Module | S:扫描与自动启动失败只记日志；关闭时统一停止插件进程
 service.go[AE8L]: F:插件注册表：发现校验、provider 唯一归属、并发上限与生命周期 | R:code:internal/domain/plugin.go | A:Service, Scan, Start, Call | S:provider 只能一个所有者，冲突双方置无效；同一 ID 首个胜出；默认最多 8 个运行
 settings.go[AE4T]: F:插件设置存储：host 命名空间下的 KV 读写与布尔/整数回退 | R:code:internal/app/pluginkv/service.go | A:SettingStore, Get, Set, GetBool | S:键加 host.setting. 前缀防冲突；缺失或非法回退默认；存储不可用返回错误
+export.go[AE6S]: F:插件导出：把 plugins/<id> 打包为 deflate zip，运行中先停后重启 | R:code:internal/app/plugin/service.go, code:internal/infra/wails/plugin_service.go | A:ExportPlugin, writePluginZip, validPluginDirName | S:id 必须是单段目录名；排除日志/.import-*/.export-*/node_modules/符号链接；目标存在需 overwrite，失败删除半成品
 
 ===/<repository>/internal/app/pluginkv/===
 service.go[AE5S]: F:插件 KV 处理器：storage.* 的权限闸门、键值校验与上限 | R:code:internal/domain/plugin.go | A:Handler, Handle, set, keys | S:权限缺失默认拒绝；新键受上限约束，覆盖不受；空键集返回空数组非 null
@@ -1135,7 +1140,7 @@ dev.go[FC3T]: F:开发构建常量与前端地址，正式构建由 prod.go 提�
 download_service.go[IB7M]: F:下载与任务页绑定：事件上报、入队取消重试、任务历史、重复缓存清理与合并通知 | R:code:internal/app/download/service.go | A:DownloadProgress, ListTasks, ClearTaskHistory, CleanDuplicateCache | S:事件名必须与前端 download store 一致；百分比在宿主预计算并截顶到 100
 eq_service.go[IA5T]: F:EQ 预设、频段、预放大与立体声宽度的绑定及变更事件 | R:code:internal/app/eq/eq_service.go | A:ApplyProfile, CreateProfile, SetPreamp, SetStereoWidth | S:预设增删改只在成功时发 profiles-updated；切预设另发 active-profile-changed
 greetservice.go[IZ2T]: F:Wails 模板遗留的问候与运行平台回显 | R:- | A:Greet, GetPlatform | S:模板示例代码，不承载业务契约
-lastfm_service.go[IB8L]: F:Last.fm 绑定：连接状态、推荐列表与周榜、电台、不喜欢与推荐行 DTO | R:code:internal/app/lastfm/service.go | A:GetRecommendations, ListRecommendationLists, StartRadio, Dislike | S:推荐行字段与 CatalogRowDTO 同名，以便复用同一套播放与保存动作
+lastfm_service.go[IB8L]: F:Last.fm 绑定：连接状态、推荐列表与周榜、电台、不喜欢与推荐行 DTO | R:code:internal/app/lastfm/service.go | A:GetRecommendations, ListRecommendationLists, StartRadio, Dislike | S:推荐行字段与 CatalogRowDTO 同名，以便复用同一套播放与保存动作；刷新方法直接返回 lastfm.RefreshResult
 library_service.go[IB8L]: F:曲库绑定：文件夹与同步、分页与分组查询、封面下载与艺人封面、元数据更新与删除 | R:code:internal/app/library/service.go | A:SyncAll, GetTracksPaginated, DownloadArtwork, UpdateTrackMetadata | S:同步与重建索引立即返回并在 goroutine 执行；修时长是同步调用
 lx_sources_dialog.go[IE4T]: F:lx 源导入的系统文件选择器与路径 basename 工具 | R:code:internal/domain/lx_source.go | A:openLxSourcePicker, baseName | S:对话框是外壳副作用，绑定只决定导入什么、不决定怎么问
 lx_sources_service.go[IE5S]: F:lx 源列表绑定：行与插件描述合并、导入、启停、改名、删除与排序 | R:code:internal/app/lx/service.go | A:ListLxSources, ImportLxSource, ReorderLxSources, translateLxError | S:插件运行结果为准、行只决定用户是否启用；插件未上报的源不猜 provider
@@ -1156,7 +1161,7 @@ mood_radio_service.go[IB4T]: F:心情电台生成、进程级激活态与心情�
 normalization_service.go[IB4T]: F:响度归一化的开关、模式、目标与防削波绑 | R:code:internal/app/normalization/service.go | A:SetEnabled, SetMode, SetTarget, SetPreventClip | S:四个设置写成功后都触发重算当前曲目增益
 player_service.go[IB6S]: F:播放控制、队列增删改与歌词获取发布的前端绑 | R:code:internal/app/player/player_service.go | A:Play, Seek, PlayTracks, ReorderQueueIDs, PublishCurrentLyrics | S:位置不由事件推送，由前端 rAF 插值；状态仅发离散变化
 playlist_service.go[IB7M]: F:歌单增删改、成员增删与重排、智能规改、置顶与 M3U8 导入导出 | R:code:internal/app/playlist/playlist_service.go | A:CreatePlaylist, MoveTrack, UpdateSmartPlaylistRules, ImportM3U8Playlist | S:智能规改带 senderID，使发起方跳过自己的事件
-plugin_service.go[IE6M]: F:插件列表与状态、启停与设置写入、压缩包导入与重扫的 DTO 与转译 | R:code:internal/app/plugin/service.go | A:ListPlugins, SetPluginEnabled, ImportPlugin, RescanPlugins | S:插件目录由后端提供；同 id 冲突需显式覆盖才替换
+plugin_service.go[IE6M]: F:插件列表与状态、启停与设置写入、压缩包导入导出与重扫的 DTO 与转译 | R:code:internal/app/plugin/service.go | A:ListPlugins, SetPluginEnabled, ImportPlugin, RescanPlugins, ExportPlugin | S:插件目录由后端提供；同 id 冲突需显式覆盖才替换；导出目标冲突与非法 id 都有明确消息
 prod.go[FC2T]: F:正式构建常量与内置资源前端地址 | R:code:internal/infra/wails/dev.go | A:IsProduction, GetFrontendURL | S:正式构建前端地址为 /，由内置资源处理器提供
 remote_server_iface_darwin.go[IN3T]: F:macOS 通过 networksetup 获知网卡硬件类型 | R:code:internal/app/remoteserver/service.go | A:buildIfaceKindMap, parseNetworksetupOutput | S:networksetup 失败时返回空表，回退名称启发式
 remote_server_iface_linux.go[IN3T]: F:Linux 用 sysfs 目录判定网卡类型 | R:code:internal/app/remoteserver/service.go | A:buildIfaceKindMap, linuxIfaceKind | S:以 wireless/bridge 目录判定，其余按有线处理

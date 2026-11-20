@@ -51,6 +51,16 @@ type RecommendationListCollection struct {
 	Lists  []RecommendationListSummary `json:"lists"`
 }
 
+// RefreshResult reports whether a rebuild changed the list's rows. The page
+// only plays its refresh feedback when something actually changed; an empty
+// Kind means the result aggregates every list (RefreshAll).
+type RefreshResult struct {
+	Kind    string `json:"kind"`
+	Added   int    `json:"added"`
+	Removed int    `json:"removed"`
+	Changed bool   `json:"changed"`
+}
+
 // recommendationKindOrder is the card order: discovery, the weekly echo, the
 // "for you" list, then the all-time top tracks.
 func recommendationKindOrder() []string {
@@ -283,53 +293,118 @@ func (r *Recommender) GetRecommendationList(
 
 // RefreshRecommendationList rebuilds exactly one list. A failed top-tracks
 // request keeps the stored rows and their match state untouched.
-func (r *Recommender) RefreshRecommendationList(ctx context.Context, kind string) error {
+func (r *Recommender) RefreshRecommendationList(
+	ctx context.Context, kind string,
+) (RefreshResult, error) {
+	result := RefreshResult{Kind: kind}
 	if !knownRecommendationKind(kind) {
-		return fmt.Errorf("lastfm recommendations: unknown list %q", kind)
+		return result, fmt.Errorf("lastfm recommendations: unknown list %q", kind)
 	}
 	connected, username, _ := r.client.GetStatus()
 	if !connected || strings.TrimSpace(username) == "" {
-		return nil
+		return result, nil
 	}
 
+	// The rows are diffed by match key: a rebuild that returns the same songs
+	// leaves Changed false and the page skips its entrance/complete animations.
+	before := r.recommendationMatchKeys(ctx, kind)
+
+	var err error
 	switch recommendationBaseKind(kind) {
 	case domain.LastFmRecommendationDiscover:
-		return r.refreshDiscover(ctx)
+		err = r.refreshDiscover(ctx)
 	case domain.LastFmRecommendationWeeklyEcho:
 		from, _ := weeklyEchoFrom(kind)
-		return r.RefreshWeeklyEcho(ctx, from)
+		err = r.RefreshWeeklyEcho(ctx, from)
+	default:
+		var tracks []LastFmTrack
+		tracks, err = r.client.GetTopTracks(ctx, topTrackPeriod, topTrackLimit)
+		if err == nil {
+			if recommendationBaseKind(kind) == domain.LastFmRecommendationTopTracks {
+				err = r.storeTopList(ctx, tracks)
+			} else {
+				_, err = r.streamSimilarList(ctx, tracks)
+			}
+		}
+	}
+	if err != nil {
+		return result, err
 	}
 
-	tracks, err := r.client.GetTopTracks(ctx, topTrackPeriod, topTrackLimit)
-	if err != nil {
-		return err
+	diff := diffRecommendationKeys(before, r.recommendationMatchKeys(ctx, kind))
+	diff.Kind = kind
+	return diff, nil
+}
+
+// recommendationMatchKeys snapshots one list's stored match keys, resolving the
+// stored week for the base weekly kind.
+func (r *Recommender) recommendationMatchKeys(
+	ctx context.Context, kind string,
+) map[string]struct{} {
+	keys := make(map[string]struct{})
+	store := r.recommendationStoreOrNil()
+	if store == nil {
+		return keys
 	}
-	if recommendationBaseKind(kind) == domain.LastFmRecommendationTopTracks {
-		return r.storeTopList(ctx, tracks)
+	list, err := store.GetRecommendationList(ctx, r.resolveRecommendationKind(ctx, kind))
+	if err != nil || list == nil {
+		return keys
 	}
-	_, err = r.streamSimilarList(ctx, tracks)
-	return err
+	for _, item := range list.Items {
+		if item.MatchKey != "" {
+			keys[item.MatchKey] = struct{}{}
+		}
+	}
+	return keys
+}
+
+// diffRecommendationKeys compares two match-key snapshots.
+func diffRecommendationKeys(
+	before, after map[string]struct{},
+) RefreshResult {
+	result := RefreshResult{}
+	for key := range after {
+		if _, exists := before[key]; !exists {
+			result.Added++
+		}
+	}
+	for key := range before {
+		if _, exists := after[key]; !exists {
+			result.Removed++
+		}
+	}
+	result.Changed = result.Added+result.Removed > 0
+	return result
 }
 
 // RefreshAllRecommendationLists rebuilds every list. The top list is written
 // first; the similar list then streams in while its rows are matched. The
 // discovery and weekly rebuilds degrade to a logged failure instead of hiding
 // the lists that did rebuild.
-func (r *Recommender) RefreshAllRecommendationLists(ctx context.Context) error {
+func (r *Recommender) RefreshAllRecommendationLists(
+	ctx context.Context,
+) (RefreshResult, error) {
+	result := RefreshResult{}
 	connected, username, _ := r.client.GetStatus()
 	if !connected || strings.TrimSpace(username) == "" {
-		return nil
+		return result, nil
+	}
+
+	kinds := recommendationKindOrder()
+	before := make(map[string]map[string]struct{}, len(kinds))
+	for _, kind := range kinds {
+		before[kind] = r.recommendationMatchKeys(ctx, kind)
 	}
 
 	tracks, err := r.client.GetTopTracks(ctx, topTrackPeriod, topTrackLimit)
 	if err != nil {
-		return err
+		return result, err
 	}
 	if err := r.storeTopList(ctx, tracks); err != nil {
-		return err
+		return result, err
 	}
 	if _, err := r.streamSimilarList(ctx, tracks); err != nil {
-		return err
+		return result, err
 	}
 	if err := r.buildDiscoverList(ctx, tracks); err != nil {
 		r.logger.Warn("last.fm recommendations: discovery refresh failed", "error", err)
@@ -337,7 +412,14 @@ func (r *Recommender) RefreshAllRecommendationLists(ctx context.Context) error {
 	if err := r.RefreshWeeklyEcho(ctx, 0); err != nil {
 		r.logger.Warn("last.fm weekly echo: refresh failed", "error", err)
 	}
-	return nil
+
+	for _, kind := range kinds {
+		diff := diffRecommendationKeys(before[kind], r.recommendationMatchKeys(ctx, kind))
+		result.Added += diff.Added
+		result.Removed += diff.Removed
+	}
+	result.Changed = result.Added+result.Removed > 0
+	return result, nil
 }
 
 // RefreshRecommendationItem re-runs source matching for one row without asking

@@ -3,12 +3,11 @@ import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Events } from '@wailsio/runtime'
-import { ListMusic, MoreHorizontal, Music, Play, Radio, RadioTower, RefreshCw, Shuffle, Timer } from '@lucide/vue'
-import { IconButton } from '@airmedy/ui'
-import ContextMenu from '@/components/ContextMenu.vue'
+import { ListMusic, Music, Play, Radio, RadioTower, RefreshCw, Shuffle } from '@lucide/vue'
+import { Switch } from '@airmedy/ui'
 import LazyImg from '@/components/LazyImg.vue'
 import VirtualizedGrid from '@/components/VirtualizedGrid.vue'
-import { useContextMenu } from '@/composables/useContextMenu'
+import { markLastFmListFresh } from '@/lib/lastfmRefreshFeedback'
 import {
   formatLastFmDuration,
   formatLastFmWeekRange,
@@ -59,9 +58,10 @@ const playNotice = computed(() => {
   }
   return t(`lastfm.${playNoticeKey.value}`)
 })
-const rowMenu = useContextMenu()
 let offMatch: (() => void) | null = null
-
+// cardRefreshDone flashes one card's refresh icon once a rebuild changed rows.
+const cardRefreshDone = ref('')
+let cardRefreshTimer = 0
 // The auto-refresh toggle is a page preference, so it survives restarts without
 // a settings round-trip. Off means opening the page never checks the discover
 // TTL or a new weekly chart.
@@ -132,7 +132,12 @@ async function refreshList(kind: string) {
   refreshingKinds.value = { ...refreshingKinds.value, [kind]: true }
   loadError.value = ''
   try {
-    await LastFmService.RefreshRecommendationList(kind)
+    const result = await LastFmService.RefreshRecommendationList(kind)
+    if (result?.changed) {
+      // The detail page plays its row entrance once on the next visit.
+      markLastFmListFresh(kind)
+      flashCardRefresh(kind)
+    }
     await load()
   } catch (error) {
     console.error('Failed to refresh a Last.fm recommendation list', error)
@@ -230,24 +235,13 @@ function shuffleIds(ids: string[]) {
   }
 }
 
-/** openMore exposes the refresh actions the hover row does not carry. */
-function openMore(event: MouseEvent, list: RecommendationListSummaryDTO) {
-  rowMenu.open(event, [
-    {
-      label: t('lastfm.refresh_list'),
-      icon: RefreshCw,
-      action: () => {
-        void refreshList(list.kind)
-      },
-    },
-    {
-      label: t('lastfm.refresh_all'),
-      icon: RefreshCw,
-      action: () => {
-        void refreshAll()
-      },
-    },
-  ])
+/** flashCardRefresh plays the one-shot "refresh finished" turn on a card. */
+function flashCardRefresh(kind: string) {
+  cardRefreshDone.value = kind
+  window.clearTimeout(cardRefreshTimer)
+  cardRefreshTimer = window.setTimeout(() => {
+    cardRefreshDone.value = ''
+  }, 600)
 }
 
 /** covers returns the card's mosaic cells from the stored cover list. */
@@ -309,6 +303,7 @@ onMounted(() => {
 onUnmounted(() => {
   offMatch?.()
   offMatch = null
+  window.clearTimeout(cardRefreshTimer)
   cancelAnimationFrame(frameA)
   cancelAnimationFrame(frameB)
 })
@@ -338,25 +333,34 @@ onActivated(() => {
         <p class="mt-2 text-xl text-dim">{{ $t('lastfm.subtitle') }}</p>
       </div>
 
-      <div class="flex items-center gap-1">
-        <IconButton
-          data-test="lastfm-auto-refresh"
-          :active="autoRefresh"
-          :aria-label="$t('lastfm.auto_refresh')"
-          :title="$t('lastfm.auto_refresh')"
-          @click="toggleAutoRefresh"
-        >
-          <Timer class="h-4 w-4" aria-hidden="true" />
-        </IconButton>
-        <IconButton
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
           data-test="lastfm-refresh-all"
+          class="flex items-center gap-2 rounded-full border border-foreground/[0.12] px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.04] disabled:cursor-not-allowed disabled:opacity-40"
           :aria-label="$t('lastfm.refresh_all')"
           :title="$t('lastfm.refresh_all')"
           :disabled="isRefreshing || notConnected"
           @click="refreshAll"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': refreshingAll }" aria-hidden="true" />
-        </IconButton>
+          <span class="hidden sm:inline">
+            {{ refreshingAll ? $t('lastfm.refreshing') : $t('lastfm.refresh_all') }}
+          </span>
+        </button>
+        <label
+          class="flex cursor-pointer items-center gap-2 rounded-full border border-foreground/[0.12] px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.04]"
+          :aria-label="$t('lastfm.auto_refresh')"
+          :title="$t('lastfm.auto_refresh')"
+        >
+          <Switch
+            data-test="lastfm-auto-refresh"
+            :model-value="autoRefresh"
+            :aria-label="$t('lastfm.auto_refresh')"
+            @update:model-value="toggleAutoRefresh"
+          />
+          <span class="hidden sm:inline">{{ $t('lastfm.auto_refresh') }}</span>
+        </label>
       </div>
     </header>
 
@@ -506,22 +510,12 @@ onActivated(() => {
                 </button>
               </div>
 
-              <!-- Top-right: more menu and the single-list refresh. -->
+              <!-- Top-right: the single-list refresh. -->
               <div class="absolute right-2 top-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                <IconButton
-                  data-test="lastfm-card-more"
-                  size="sm"
-                  class="bg-background/80"
-                  :aria-label="$t('lastfm.more_actions')"
-                  :title="$t('lastfm.more_actions')"
-                  @click.stop="openMore($event, card)"
-                >
-                  <MoreHorizontal class="h-4 w-4" aria-hidden="true" />
-                </IconButton>
-                <IconButton
+                <button
+                  type="button"
                   data-test="lastfm-card-refresh"
-                  size="sm"
-                  class="bg-background/80"
+                  class="flex h-7 w-7 items-center justify-center rounded-full bg-background/80 text-foreground transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
                   :aria-label="$t('lastfm.refresh_list')"
                   :title="$t('lastfm.refresh_list')"
                   :disabled="!!refreshingKinds[card.kind] || refreshingAll"
@@ -529,10 +523,13 @@ onActivated(() => {
                 >
                   <RefreshCw
                     class="h-4 w-4"
-                    :class="{ 'animate-spin': refreshingKinds[card.kind] }"
+                    :class="{
+                      'animate-spin': refreshingKinds[card.kind],
+                      'lastfm-refresh-complete': cardRefreshDone === card.kind,
+                    }"
                     aria-hidden="true"
                   />
-                </IconButton>
+                </button>
               </div>
             </div>
 
@@ -554,14 +551,6 @@ onActivated(() => {
         </template>
       </VirtualizedGrid>
     </div>
-
-    <ContextMenu
-      :visible="rowMenu.visible.value"
-      :x="rowMenu.x.value"
-      :y="rowMenu.y.value"
-      :items="rowMenu.items.value"
-      @close="rowMenu.close()"
-    />
   </div>
 </template>
 
@@ -571,5 +560,19 @@ onActivated(() => {
 .no-card-transition,
 .no-card-transition * {
   transition: none !important;
+}
+
+/* One-shot "the refresh changed something" turn on the card's icon. */
+@keyframes lastfm-refresh-complete-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.lastfm-refresh-complete {
+  animation: lastfm-refresh-complete-turn 400ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lastfm-refresh-complete { animation: none; }
 }
 </style>

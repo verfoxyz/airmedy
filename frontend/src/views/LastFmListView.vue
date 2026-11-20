@@ -12,6 +12,7 @@ import LazyImg from '@/components/LazyImg.vue'
 import TopTrackRow from '@/components/lastfm/TopTrackRow.vue'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { LASTFM_ROW_GRID } from '@/lib/lastfmRowColumns'
+import { consumeLastFmListFresh } from '@/lib/lastfmRefreshFeedback'
 import { useLastFmRowMenu } from '@/composables/useLastFmRowMenu'
 import { foldUnicode } from '@airmedy/utils'
 import {
@@ -127,6 +128,51 @@ const filteredItems = computed(() => {
   })
 })
 
+// Row entrance: a one-shot left slide when the rows really changed. Only the
+// first screen (20 rows) is staggered; anything below appears immediately.
+const rowEntranceActive = ref(false)
+let rowEntranceToken = 0
+let rowEntranceTimer = 0
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function playRowEntrance() {
+  window.clearTimeout(rowEntranceTimer)
+  if (prefersReducedMotion()) {
+    rowEntranceActive.value = false
+    return
+  }
+  const token = ++rowEntranceToken
+  rowEntranceActive.value = false
+  void nextTick(() => {
+    if (token !== rowEntranceToken) return
+    rowEntranceActive.value = true
+    rowEntranceTimer = window.setTimeout(() => {
+      if (token === rowEntranceToken) rowEntranceActive.value = false
+    }, 1500)
+  })
+}
+
+/** matchKeys snapshots the rows' identities for the weekly diff. */
+function matchKeys(rows: TopTrackItemDTO[]): Set<string> {
+  const keys = new Set<string>()
+  for (const row of rows) {
+    if (row.match_key) keys.add(row.match_key)
+  }
+  return keys
+}
+
+function keysDiffer(before: Set<string>, after: Set<string>): boolean {
+  if (before.size !== after.size) return true
+  for (const key of after) {
+    if (!before.has(key)) return true
+  }
+  return false
+}
+
 async function load() {
   if (!known.value) {
     // Only an unknown kind on this route is an error; a missing kind usually
@@ -157,6 +203,8 @@ async function load() {
     pendingAdded = []
     pendingDone = false
     streamingItems.value = []
+    // A refresh on the cards page marked this list; play its entrance once.
+    if (consumeLastFmListFresh(kind.value)) playRowEntrance()
   } catch (error) {
     if (token !== loadToken) return
     console.error('Failed to load a Last.fm recommendation list', error)
@@ -354,17 +402,22 @@ async function refresh() {
   if (refreshing.value) return
   refreshing.value = true
   loadError.value = ''
+  // The weekly endpoint returns no result, so its change is diffed from the
+  // rows; every other list reports Changed from the backend.
+  const beforeKeys = matchKeys(items.value)
   // The backend clears a similar list before streaming it; mirror that so the
   // new rows can appear progressively instead of inside the old list.
   if (kind.value === 'similar' && list.value) {
     list.value = { ...list.value, items: [] }
   }
+  let changed = false
   try {
     if (isWeeklyEcho.value) {
       // Re-fetch the week the user is looking at, not always the latest one.
       await LastFmService.RefreshWeeklyEchoWeek(list.value?.week_from ?? 0)
     } else {
-      await LastFmService.RefreshRecommendationList(kind.value)
+      const result = await LastFmService.RefreshRecommendationList(kind.value)
+      changed = result?.changed === true
     }
   } catch (error) {
     console.error('Failed to refresh a Last.fm recommendation list', error)
@@ -373,6 +426,8 @@ async function refresh() {
     refreshing.value = false
     await load()
   }
+  if (isWeeklyEcho.value) changed = keysDiffer(beforeKeys, matchKeys(items.value))
+  if (changed) playRowEntrance()
 }
 
 /** goWeek opens one stored chart week through the weekly navigation. */
@@ -565,6 +620,7 @@ onUnmounted(() => {
   offMatch = null
   offAdded?.()
   offAdded = null
+  window.clearTimeout(rowEntranceTimer)
 })
 </script>
 
@@ -753,6 +809,8 @@ onUnmounted(() => {
           :item="item"
           :index="index"
           :current="!!item.local_track_id && playerStore.currentTrack?.id === item.local_track_id"
+          :class="{ 'lastfm-row-enter': rowEntranceActive && index < 20 }"
+          :style="rowEntranceActive && index < 20 ? { animationDelay: `${index * 40}ms` } : undefined"
           @play="playTrack"
           @save="saveTrack"
           @favorite="favoriteTrack"
@@ -800,3 +858,19 @@ onUnmounted(() => {
     />
   </div>
 </template>
+
+<style scoped>
+/* Rows enter from the left once, when a refresh actually changed the list. */
+@keyframes lastfm-row-enter {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.lastfm-row-enter {
+  animation: lastfm-row-enter 280ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lastfm-row-enter { animation: none; }
+}
+</style>

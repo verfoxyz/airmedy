@@ -15,6 +15,7 @@ import { emptyConfig, playlistDependsOnFavorites, type SmartPlaylistConfig } fro
 import { usePlaylistsStore } from '@/stores/playlists'
 import type { Playlist, TrackDTO } from '../../bindings/airmedy/internal/domain/models'
 import * as PlaylistService from '../../bindings/airmedy/internal/infra/wails/playlistservice'
+import { isDialogCancelled } from '@/lib/wailsError'
 import { foldUnicode } from '@airmedy/utils'
 import { useI18n } from 'vue-i18n'
 import { useLibrarySync } from '@/composables/useLibrarySync'
@@ -147,7 +148,7 @@ async function handleImportClick() {
     importPlaylistName.value = preview.playlist_name
     importDialogOpen.value = true
   } catch (e) {
-    console.error('Failed to parse M3U8 file', e)
+    if (!isDialogCancelled(e)) console.error('Failed to parse M3U8 file', e)
   }
 }
 

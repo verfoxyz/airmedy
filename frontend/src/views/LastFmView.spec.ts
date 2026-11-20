@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
+import { consumeLastFmListFresh, resetLastFmFreshMarks } from '@/lib/lastfmRefreshFeedback'
 import LastFmView from './LastFmView.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -161,8 +162,9 @@ describe('LastFmView (persisted recommendation cards)', () => {
     mocks.off.mockReset()
     document.body.innerHTML = ''
     localStorage.clear()
-    mocks.refreshList.mockResolvedValue(undefined)
-    mocks.refreshAll.mockResolvedValue(undefined)
+    resetLastFmFreshMarks()
+    mocks.refreshList.mockResolvedValue({ kind: '', added: 0, removed: 0, changed: false })
+    mocks.refreshAll.mockResolvedValue({ kind: '', added: 0, removed: 0, changed: false })
     mocks.preparePlayback.mockImplementation(async (row: { title: string }) => `id-${row.title}`)
     mocks.playTrackIds.mockResolvedValue(undefined)
     frames.clear()
@@ -472,21 +474,48 @@ describe('LastFmView (persisted recommendation cards)', () => {
     expect(mocks.playTrackIds).toHaveBeenCalledWith(['id-Only'])
   })
 
-  it('offers refresh actions from the card more menu', async () => {
+  it('offers refresh all and auto refresh as labelled buttons', async () => {
     mocks.list.mockResolvedValue(collection())
     const wrapper = await mountView()
 
-    await wrapper.findAll('[data-test="lastfm-card-more"]')[1].trigger('click')
-    const labels = [...document.body.querySelectorAll('span')].map((node) => node.textContent)
-    expect(labels).toContain('lastfm.refresh_list')
-    expect(labels).toContain('lastfm.refresh_all')
+    const refreshAll = wrapper.get('[data-test="lastfm-refresh-all"]')
+    expect(refreshAll.text()).toContain('lastfm.refresh_all')
+    expect(refreshAll.find('svg').exists()).toBe(true)
+    expect(wrapper.text()).toContain('lastfm.auto_refresh')
+  })
 
-    const refreshThis = [...document.body.querySelectorAll('span')].find(
-      (node) => node.textContent === 'lastfm.refresh_list',
-    )
-    refreshThis!.closest('div')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  it('keeps only the refresh action on a card', async () => {
+    mocks.list.mockResolvedValue(collection())
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-test="lastfm-card-more"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-test="lastfm-card-refresh"]')).toHaveLength(2)
+  })
+
+  it('plays the refresh-complete turn and marks the list when rows changed', async () => {
+    mocks.list.mockResolvedValue(collection())
+    mocks.refreshList.mockResolvedValue({ kind: 'similar', added: 1, removed: 0, changed: true })
+    const wrapper = await mountView()
+
+    await wrapper.findAll('[data-test="lastfm-card-refresh"]')[0].trigger('click')
     await flushPromises()
-    expect(mocks.refreshList).toHaveBeenCalledWith('top_tracks')
+
+    const icon = wrapper.findAll('[data-test="lastfm-card-refresh"]')[0].find('svg')
+    expect(icon.classes()).toContain('lastfm-refresh-complete')
+    expect(consumeLastFmListFresh('similar')).toBe(true)
+  })
+
+  it('stays still when a refresh returns the same rows', async () => {
+    mocks.list.mockResolvedValue(collection())
+    mocks.refreshList.mockResolvedValue({ kind: 'similar', added: 0, removed: 0, changed: false })
+    const wrapper = await mountView()
+
+    await wrapper.findAll('[data-test="lastfm-card-refresh"]')[0].trigger('click')
+    await flushPromises()
+
+    const icon = wrapper.findAll('[data-test="lastfm-card-refresh"]')[0].find('svg')
+    expect(icon.classes()).not.toContain('lastfm-refresh-complete')
+    expect(consumeLastFmListFresh('similar')).toBe(false)
   })
 
   it('releases the match listener on unmount', async () => {

@@ -326,8 +326,8 @@ func toRecommendationListDTO(list lastfm.RecommendationList) RecommendationListD
 	}
 }
 
-// RefreshRecommendationList rebuilds exactly one list.
-func (s *LastFmService) RefreshRecommendationList(kind string) error {
+// RefreshRecommendationList rebuilds exactly one list and reports what changed.
+func (s *LastFmService) RefreshRecommendationList(kind string) (lastfm.RefreshResult, error) {
 	return s.recommender.RefreshRecommendationList(context.Background(), kind)
 }
 
@@ -336,8 +336,8 @@ func (s *LastFmService) RefreshRecommendationItem(kind, matchKey string) error {
 	return s.recommender.RefreshRecommendationItem(context.Background(), kind, matchKey)
 }
 
-// RefreshAllRecommendationLists rebuilds both lists.
-func (s *LastFmService) RefreshAllRecommendationLists() error {
+// RefreshAllRecommendationLists rebuilds both lists and reports what changed.
+func (s *LastFmService) RefreshAllRecommendationLists() (lastfm.RefreshResult, error) {
 	return s.recommender.RefreshAllRecommendationLists(context.Background())
 }
 

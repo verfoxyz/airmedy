@@ -285,7 +285,7 @@ func TestRefreshRecommendationListLeavesTheOtherListUntouched(t *testing.T) {
 	store.seed(domain.LastFmRecommendationTopTracks, "Old", "old-key", oldTime)
 	store.seed(domain.LastFmRecommendationSimilar, "Keep", "keep-key", oldTime)
 
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationTopTracks); err != nil {
 		t.Fatalf("RefreshRecommendationList: %v", err)
 	}
@@ -311,7 +311,7 @@ func TestRefreshRecommendationListKeepsTheOldRowsOnFailure(t *testing.T) {
 
 	store.seed(domain.LastFmRecommendationTopTracks, "Old", "old-key", time.Unix(1_600_000_000, 0).UTC())
 
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationTopTracks); err == nil {
 		t.Fatal("RefreshRecommendationList must report the request failure")
 	}
@@ -334,7 +334,7 @@ func TestRefreshAllRecommendationListsRebuildsBoth(t *testing.T) {
 	store.seed(domain.LastFmRecommendationTopTracks, "Old Top", "old-top", oldTime)
 	store.seed(domain.LastFmRecommendationSimilar, "Old Rec", "old-rec", oldTime)
 
-	if err := recommender.RefreshAllRecommendationLists(context.Background()); err != nil {
+	if _, err := recommender.RefreshAllRecommendationLists(context.Background()); err != nil {
 		t.Fatalf("RefreshAllRecommendationLists: %v", err)
 	}
 	capture.waitDone(t)
@@ -346,6 +346,79 @@ func TestRefreshAllRecommendationListsRebuildsBoth(t *testing.T) {
 	similar, _ := store.GetRecommendationList(context.Background(), domain.LastFmRecommendationSimilar)
 	if similar == nil || len(similar.Items) != 1 || similar.Items[0].Title != "New Rec" {
 		t.Fatalf("similar list = %+v, want the rebuilt row", similar)
+	}
+}
+
+func TestRefreshRecommendationListReportsUnchangedRows(t *testing.T) {
+	source := connectedSource(nil)
+	source.top[topTrackPeriod] = []LastFmTrack{track("Artist", "Same")}
+	recommender, capture, store := newStoredRecommender(source, sourceMatcher())
+
+	store.seed(
+		domain.LastFmRecommendationTopTracks,
+		"Same",
+		candidateKey("Artist", "Same"),
+		time.Unix(1_600_000_000, 0).UTC(),
+	)
+
+	result, err := recommender.RefreshRecommendationList(
+		context.Background(), domain.LastFmRecommendationTopTracks)
+	if err != nil {
+		t.Fatalf("RefreshRecommendationList: %v", err)
+	}
+	capture.waitDone(t)
+
+	if result.Added != 0 || result.Removed != 0 || result.Changed {
+		t.Fatalf("refresh result = %+v, want no change for the same rows", result)
+	}
+	if result.Kind != domain.LastFmRecommendationTopTracks {
+		t.Fatalf("result kind = %q, want %q", result.Kind, domain.LastFmRecommendationTopTracks)
+	}
+}
+
+func TestRefreshRecommendationListReportsAddedAndRemovedRows(t *testing.T) {
+	source := connectedSource(nil)
+	source.top[topTrackPeriod] = []LastFmTrack{track("Artist", "New")}
+	recommender, capture, store := newStoredRecommender(source, sourceMatcher())
+
+	store.seed(
+		domain.LastFmRecommendationTopTracks,
+		"Old",
+		candidateKey("Artist", "Old"),
+		time.Unix(1_600_000_000, 0).UTC(),
+	)
+
+	result, err := recommender.RefreshRecommendationList(
+		context.Background(), domain.LastFmRecommendationTopTracks)
+	if err != nil {
+		t.Fatalf("RefreshRecommendationList: %v", err)
+	}
+	capture.waitDone(t)
+
+	if result.Added != 1 || result.Removed != 1 || !result.Changed {
+		t.Fatalf("refresh result = %+v, want one added and one removed row", result)
+	}
+}
+
+func TestRefreshAllRecommendationListsReportsChangedRows(t *testing.T) {
+	source := connectedSource(nil)
+	source.top[topTrackPeriod] = []LastFmTrack{track("Artist", "New Top")}
+	recommender, capture, store := newStoredRecommender(source, sourceMatcher())
+
+	oldTime := time.Unix(1_600_000_000, 0).UTC()
+	store.seed(domain.LastFmRecommendationTopTracks, "Old Top", "old-top", oldTime)
+
+	result, err := recommender.RefreshAllRecommendationLists(context.Background())
+	if err != nil {
+		t.Fatalf("RefreshAllRecommendationLists: %v", err)
+	}
+	capture.waitDone(t)
+
+	if !result.Changed {
+		t.Fatalf("refresh result = %+v, want Changed for the replaced top row", result)
+	}
+	if result.Removed < 1 {
+		t.Fatalf("refresh result = %+v, want the previous row counted as removed", result)
 	}
 }
 

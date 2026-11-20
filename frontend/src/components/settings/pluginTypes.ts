@@ -37,4 +37,7 @@ export interface PluginRowLabels {
    * `permissions.kv`, so the row can state the capability plainly.
    */
   storageLabel: string
+  /** Export-mode wording: the row's action and its one-shot confirmation. */
+  exportThis: string
+  exportDone: string
 }

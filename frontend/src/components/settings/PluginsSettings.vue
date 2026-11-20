@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Puzzle, RefreshCw, FolderOpen, Upload } from '@lucide/vue'
+import { FileDown, FolderOpen, Puzzle, RefreshCw, Upload, X } from '@lucide/vue'
 import * as PluginService from '../../../bindings/airmedy/internal/infra/wails/pluginservice'
+import { isDialogCancelled } from '@/lib/wailsError'
 import SettingSection from './SettingSection.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import PluginRow from './PluginRow.vue'
@@ -43,6 +44,49 @@ const importing = ref(false)
 const importResult = ref('')
 const pendingArchive = ref('')
 const overwriteDialogOpen = ref(false)
+/** exportMode swaps every row's state controls for "export this plugin". */
+const exportMode = ref(false)
+const exportingIds = ref<string[]>([])
+const exportedId = ref('')
+let exportedTimer = 0
+
+function toggleExportMode() {
+  exportMode.value = !exportMode.value
+  exportedId.value = ''
+}
+
+/**
+ * exportPlugin asks for a destination and packs the installed folder. A
+ * cancelled dialog returns an empty path and changes nothing.
+ */
+async function exportPlugin(plugin: PluginInfo) {
+  if (exportingIds.value.includes(plugin.id)) return
+  actionError.value = ''
+  exportedId.value = ''
+  try {
+    const path = await PluginService.SelectPluginExportPath(
+      `${plugin.id}-${plugin.version || '0'}.zip`,
+    )
+    if (!path) return
+    exportingIds.value = [...exportingIds.value, plugin.id]
+    await PluginService.ExportPlugin(plugin.id, path)
+    exportedId.value = plugin.id
+    window.clearTimeout(exportedTimer)
+    exportedTimer = window.setTimeout(() => {
+      exportedId.value = ''
+    }, 1600)
+  } catch (error) {
+    // A cancelled save dialog is a no-op, not a failure.
+    if (isDialogCancelled(error)) return
+    actionError.value = `${t('settings.plugins.export_failed')}: ${String(error)}`
+  } finally {
+    exportingIds.value = exportingIds.value.filter(id => id !== plugin.id)
+  }
+}
+
+onUnmounted(() => {
+  window.clearTimeout(exportedTimer)
+})
 
 /**
  * Import a plugin archive. A conflict is not an error the user can act on, so
@@ -71,12 +115,14 @@ async function runImport(path: string, overwrite: boolean) {
 
 async function importPlugin() {
   actionError.value = ''
-  importResult.value = ''
   try {
     const path = await PluginService.SelectPluginArchive()
     if (!path) return
+    importResult.value = ''
     await runImport(path, false)
   } catch (error) {
+    // Wails rejects on cancel instead of returning an empty path.
+    if (isDialogCancelled(error)) return
     actionError.value = String(error)
   }
 }
@@ -98,6 +144,8 @@ const labels = computed<PluginRowLabels>(() => ({
   networkHosts: t('settings.plugins.network_hosts'),
   networkAny: t('settings.plugins.network_any'),
   storageLabel: t('settings.plugins.storage_label'),
+  exportThis: t('settings.plugins.export_this'),
+  exportDone: t('settings.plugins.export_done'),
 }))
 
 /**
@@ -173,25 +221,37 @@ onMounted(loadPlugins)
     <SettingSection :icon="Puzzle" :label="t('settings.plugins.title')" variant="panel">
       <div class="flex items-start justify-between gap-4 mb-6">
         <p class="text-xs text-dim max-w-md">{{ t('settings.plugins.description') }}</p>
-        <button
-          class="flex items-center gap-2 px-3 py-2 bg-foreground/[0.04] text-foreground rounded-xl hover:bg-foreground/[0.08] transition-all text-sm font-bold shrink-0"
-          :disabled="loading || importing"
-          data-test="plugins-import"
-          :title="t('settings.plugins.import_risk')"
-          @click="importPlugin"
-        >
-          <Upload class="w-4 h-4" aria-hidden="true" />
-          {{ t('settings.plugins.import') }}
-        </button>
-        <button
-          class="flex items-center gap-2 px-3 py-2 bg-foreground/[0.04] text-foreground rounded-xl hover:bg-foreground/[0.08] transition-all text-sm font-bold shrink-0"
-          :disabled="loading"
-          data-test="plugins-rescan"
-          @click="rescan"
-        >
-          <RefreshCw class="w-4 h-4" :class="loading ? 'opacity-40' : ''" />
-          {{ t('settings.plugins.refresh') }}
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            v-if="!exportMode"
+            class="flex items-center gap-2 px-3 py-2 bg-foreground/[0.04] text-foreground rounded-xl hover:bg-foreground/[0.08] transition-all text-sm font-bold shrink-0"
+            :disabled="loading || importing"
+            data-test="plugins-import"
+            :title="t('settings.plugins.import_risk')"
+            @click="importPlugin"
+          >
+            <FileDown class="w-4 h-4" aria-hidden="true" />
+            {{ t('settings.plugins.import') }}
+          </button>
+          <button
+            class="flex items-center gap-2 px-3 py-2 bg-foreground/[0.04] text-foreground rounded-xl hover:bg-foreground/[0.08] transition-all text-sm font-bold shrink-0"
+            data-test="plugins-export"
+            @click="toggleExportMode"
+          >
+            <X v-if="exportMode" class="w-4 h-4" aria-hidden="true" />
+            <Upload v-else class="w-4 h-4" aria-hidden="true" />
+            {{ exportMode ? t('settings.plugins.exit_export') : t('settings.plugins.export') }}
+          </button>
+          <button
+            class="flex items-center gap-2 px-3 py-2 bg-foreground/[0.04] text-foreground rounded-xl hover:bg-foreground/[0.08] transition-all text-sm font-bold shrink-0"
+            :disabled="loading"
+            data-test="plugins-rescan"
+            @click="rescan"
+          >
+            <RefreshCw class="w-4 h-4" :class="loading ? 'opacity-40' : ''" />
+            {{ t('settings.plugins.refresh') }}
+          </button>
+        </div>
       </div>
 
       <p v-if="importing" class="mb-4 h-1 w-full animate-pulse rounded-full bg-foreground/[0.10]" data-test="plugins-importing" />
@@ -230,9 +290,13 @@ onMounted(loadPlugins)
           :labels="labels"
           :locale="locale"
           :manage-sources="managesSources(plugin)"
+          :export-mode="exportMode"
+          :exporting="exportingIds.includes(plugin.id)"
+          :exported="exportedId === plugin.id"
           @toggle="enabled => setEnabled(plugin, enabled)"
           @setting-change="(key, value) => setSetting(plugin, key, value)"
           @open="emit('openLxSources')"
+          @export="exportPlugin(plugin)"
         />
       </div>
     </SettingSection>

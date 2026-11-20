@@ -95,7 +95,7 @@ func TestDislikeHidesDiscoverRowsAndUndislikeRestores(t *testing.T) {
 	); err != nil {
 		t.Fatalf("Dislike: %v", err)
 	}
-	if err := recommender.RefreshRecommendationList(ctx, domain.LastFmRecommendationDiscover); err != nil {
+	if _, err := recommender.RefreshRecommendationList(ctx, domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	titles := storedDiscoverTitles(t, store)
@@ -113,7 +113,7 @@ func TestDislikeHidesDiscoverRowsAndUndislikeRestores(t *testing.T) {
 	if err := recommender.Undislike(ctx, rows[0].ID); err != nil {
 		t.Fatalf("Undislike: %v", err)
 	}
-	if err := recommender.RefreshRecommendationList(ctx, domain.LastFmRecommendationDiscover); err != nil {
+	if _, err := recommender.RefreshRecommendationList(ctx, domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("refresh after undislike: %v", err)
 	}
 	if titles := storedDiscoverTitles(t, store); !containsTitle(titles, "Dropped") {
@@ -135,7 +135,7 @@ func TestDislikeArtistHidesEveryTrackOfThatArtist(t *testing.T) {
 	); err != nil {
 		t.Fatalf("Dislike artist: %v", err)
 	}
-	if err := recommender.RefreshRecommendationList(ctx, domain.LastFmRecommendationDiscover); err != nil {
+	if _, err := recommender.RefreshRecommendationList(ctx, domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	titles := storedDiscoverTitles(t, store)

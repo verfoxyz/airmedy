@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
   RescanPlugins: vi.fn(),
   ImportPlugin: vi.fn(),
   SelectPluginArchive: vi.fn(),
+  ExportPlugin: vi.fn(),
+  SelectPluginExportPath: vi.fn(),
 }))
 
 // The component imports the generated bindings by relative path, and the module
@@ -74,6 +76,8 @@ describe('PluginsSettings', () => {
     api.SetPluginEnabled.mockResolvedValue(undefined)
     api.SelectPluginArchive.mockResolvedValue('/tmp/plugin.zip')
     api.ImportPlugin.mockResolvedValue({ id: 'sample', name: 'Sample', version: '1.0.0' })
+    api.SelectPluginExportPath.mockResolvedValue('/tmp/lx.ikun-2.0.0.zip')
+    api.ExportPlugin.mockResolvedValue(undefined)
   })
 
   it('renders the empty state with the plugin directory', async () => {
@@ -380,5 +384,108 @@ describe('PluginsSettings', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-test="plugins-action-error"]').text()).toContain('unsupported plugin archive')
+  })
+
+  it('uses a downward icon for import and an upward icon for export', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="plugins-import"] svg').classes()).toContain('lucide-file-down')
+    expect(wrapper.get('[data-test="plugins-export"] svg').classes()).toContain('lucide-upload')
+  })
+
+  it('swaps the row controls for an export action in export mode', async () => {
+    api.ListPlugins.mockResolvedValue([
+      plugin({ id: 'lx', kv: true, network: ['api.example.com'] }),
+    ])
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="plugin-toggle-lx"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="plugin-status-lx"]').exists()).toBe(true)
+
+    await wrapper.find('[data-test="plugins-export"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="plugins-import"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="plugins-export"]').text()).toBe('settings.plugins.exit_export')
+    expect(wrapper.find('[data-test="plugin-toggle-lx"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="plugin-status-lx"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="plugin-storage-lx"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="plugin-network-lx"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="plugin-export-lx"]').text()).toBe('settings.plugins.export_this')
+
+    await wrapper.find('[data-test="plugins-export"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="plugins-import"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="plugin-toggle-lx"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="plugin-export-lx"]').exists()).toBe(false)
+  })
+
+  it('exports the chosen plugin and confirms it in the row', async () => {
+    api.ListPlugins.mockResolvedValue([plugin()])
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-export"]').trigger('click')
+    await wrapper.find('[data-test="plugin-export-lx.ikun"]').trigger('click')
+    await flushPromises()
+
+    expect(api.SelectPluginExportPath).toHaveBeenCalledWith('lx.ikun-2.0.0.zip')
+    expect(api.ExportPlugin).toHaveBeenCalledWith('lx.ikun', '/tmp/lx.ikun-2.0.0.zip')
+    expect(wrapper.find('[data-test="plugin-export-lx.ikun"]').text()).toBe('settings.plugins.export_done')
+  })
+
+  it('does nothing when the export save dialog is cancelled', async () => {
+    api.SelectPluginExportPath.mockResolvedValue('')
+    api.ListPlugins.mockResolvedValue([plugin()])
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-export"]').trigger('click')
+    await wrapper.find('[data-test="plugin-export-lx.ikun"]').trigger('click')
+    await flushPromises()
+
+    expect(api.ExportPlugin).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="plugins-action-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="plugin-export-lx.ikun"]').text()).toBe('settings.plugins.export_this')
+  })
+
+  it('treats a rejected file picker as a cancel, not an error', async () => {
+    api.SelectPluginArchive.mockRejectedValue(new Error('RuntimeError: cancelled by user'))
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-import"]').trigger('click')
+    await flushPromises()
+
+    expect(api.ImportPlugin).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="plugins-action-error"]').exists()).toBe(false)
+  })
+
+  it('still shows a real file picker failure', async () => {
+    api.SelectPluginArchive.mockRejectedValue(new Error('permission denied'))
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-import"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="plugins-action-error"]').text()).toContain('permission denied')
+  })
+
+  it('treats a rejected export dialog as a cancel', async () => {
+    api.SelectPluginExportPath.mockRejectedValue(new Error('cancelled by user'))
+    api.ListPlugins.mockResolvedValue([plugin()])
+    const wrapper = mountSettings()
+    await flushPromises()
+
+    await wrapper.find('[data-test="plugins-export"]').trigger('click')
+    await wrapper.find('[data-test="plugin-export-lx.ikun"]').trigger('click')
+    await flushPromises()
+
+    expect(api.ExportPlugin).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="plugins-action-error"]').exists()).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 # 任务：歌单刷新反馈（逐行入场、单次转圈、文字按钮）
 
-> 状态：待开工
+> 状态：✅ 已完成（Go 刷新返回 `RefreshResult` 集合差；卡片刷新仅 `Changed=true` 播完成动画并打 `fresh` 标记；详情页逐行入场一次（280ms/40ms，首屏 20 行）+ weekly 本地差集；卡片移除更多菜单；顶部改为文字+图标按钮与 `Switch`；12 语言新增 `lastfm.refreshing`）
 > 目的：让「刷新」有明确反馈——只有内容真变了才播放入场/转圈动画；同时简化卡片操作、强化顶部按钮
 > 关联：`recommendation-lists.md`、`fix-recommendation-lists-ui.md`
 

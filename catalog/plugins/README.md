@@ -566,6 +566,23 @@ executable — no new Go dependency is added — so importing 7z requires that t
 to be installed; the UI reports its absence. Plugins execute arbitrary code, and
 the import button states that risk.
 
+The page also exports: `SelectPluginExportPath(defaultName)` opens a save dialog
+filtered to `.zip`, and `ExportPlugin(id, destPath)` packs `plugins/<id>` with
+`archive/zip` (deflate, relative paths). The archive carries the manifest,
+wrapper, `sources/`, `src/` and assets, but not logs, `.import-*` / `.export-*`
+staging leftovers or `node_modules`; plugin settings live in the settings store
+and are never in the folder, so credentials are not exported. The id must be a
+single path segment (no traversal). A running plugin is stopped, packed and
+restarted in its previous state, so a live host cannot rewrite sources mid-pack.
+A destination that already exists is a conflict unless overwrite is allowed; the
+save dialog has already asked the user. A missing or non-directory plugin reports
+`ErrPluginNotFound` instead of writing an empty archive.
+
+Wails reports a dialog cancel as a rejected promise (`cancelled by user`), so
+every dialog call site (plugin import/export, download and lyrics folders, library
+folders, M3U8 import) checks `isDialogCancelled` in `frontend/src/lib/wailsError.ts`
+and treats it as a no-op; only real failures are shown.
+
 ## Managed source lists
 
 Some plugins wrap content the user brings: the lx plugin runs arbitrary

@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import * as LibraryService from '../../../bindings/airmedy/internal/infra/wails/libraryservice'
+import { isDialogCancelled } from '@/lib/wailsError'
 import { GetProgress, ListFailedTracks, RetryFailedTracks } from '../../../bindings/airmedy/internal/infra/wails/analysisservice'
 import { RotateCcw, Plus, Trash2, Folder, Loader2, DatabaseZap, Info, Tags, RefreshCw, Gauge, Music, TimerReset } from '@lucide/vue'
 import type { WatchedFolder } from '../../../bindings/airmedy/internal/domain/models'
@@ -165,7 +166,7 @@ const addFolder = async () => {
       await loadFolders(false)
     }
   } catch (err) {
-    console.error('Failed to add folder:', err)
+    if (!isDialogCancelled(err)) console.error('Failed to add folder:', err)
   }
 }
 

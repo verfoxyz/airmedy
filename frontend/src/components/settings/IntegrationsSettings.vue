@@ -7,6 +7,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as LastFmService from '../../../bindings/airmedy/internal/infra/wails/lastfmservice'
 import * as LibraryService from '../../../bindings/airmedy/internal/infra/wails/libraryservice'
+import { isDialogCancelled } from '@/lib/wailsError'
 import SettingExpandableRow from './SettingExpandableRow.vue'
 import SettingSection from './SettingSection.vue'
 import SettingRow from './SettingRow.vue'
@@ -19,7 +20,7 @@ const chooseLyricsFolder = async () => {
     const path = await LibraryService.SelectFolder()
     if (path) await appStore.updateLyricsFolderPath(path)
   } catch (err) {
-    console.error('Failed to select lyrics folder:', err)
+    if (!isDialogCancelled(err)) console.error('Failed to select lyrics folder:', err)
   }
 }
 

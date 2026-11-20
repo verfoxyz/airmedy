@@ -1,6 +1,6 @@
 # 任务：插件「导出」与导入图标修正
 
-> 状态：待开工
+> 状态：✅ 已完成（导入/导出图标分开；导出模式只留行内「导出此插件」；新增 `ExportPlugin`/`SelectPluginExportPath`，zip 走 deflate 并排除日志/暂存/node_modules，运行中先停后重启；12 语言新增 5 个 key）
 > 目的：设置 → 插件支持把已安装插件导出为压缩包；修正导入按钮图标方向
 > 关联：`import-plugin.md`、`catalog/plugins`
 

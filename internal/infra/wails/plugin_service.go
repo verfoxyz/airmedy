@@ -90,9 +90,28 @@ func NewPluginService(svc *plugin.Service, settings *plugin.SettingStore) *Plugi
 	return &PluginService{svc: svc, settings: settings}
 }
 
-// GetPluginsDirectory returns the folder the registry scans. The frontend shows
-// it verbatim: a path is not translatable, and hardcoding a Windows-looking
-// string in the locale files is wrong on macOS and Linux.
+// SelectPluginExportPath opens the native save dialog for one plugin archive.
+func (s *PluginService) SelectPluginExportPath(defaultName string) (string, error) {
+	app := application.Get()
+	if app == nil {
+		return "", fmt.Errorf("application not initialized")
+	}
+	return app.Dialog.SaveFile().
+		SetMessage("Export plugin").
+		SetFilename(defaultName).
+		AddFilter("Plugin archives", "*.zip").
+		PromptForSingleSelection()
+}
+
+// ExportPlugin writes one installed plugin to destPath. The save dialog has
+// already asked the user about replacing an existing file, so overwrite is on.
+func (s *PluginService) ExportPlugin(ctx context.Context, id, destPath string) error {
+	if err := s.svc.ExportPlugin(ctx, id, destPath, true); err != nil {
+		return translatePluginError(err)
+	}
+	return nil
+}
+
 // SelectPluginArchive opens the native file picker filtered to plugin archives.
 // The extension is validated again by the importer; a dialog filter is a hint,
 // not a security boundary.
@@ -126,6 +145,9 @@ func (s *PluginService) ImportPlugin(ctx context.Context, path string, overwrite
 	return &ImportedPluginDTO{ID: manifest.ID, Name: manifest.Name, Version: manifest.Version}, nil
 }
 
+// GetPluginsDirectory returns the folder the registry scans. The frontend shows
+// it verbatim: a path is not translatable, and hardcoding a Windows-looking
+// string in the locale files is wrong on macOS and Linux.
 func (s *PluginService) GetPluginsDirectory() string {
 	return s.svc.Root()
 }
@@ -350,6 +372,10 @@ func translatePluginError(err error) error {
 		return fmt.Errorf("too many plugins are running; disable one first: %w", err)
 	case errors.Is(err, domain.ErrPluginManifestInvalid):
 		return fmt.Errorf("the plugin manifest is invalid: %w", err)
+	case errors.Is(err, domain.ErrPluginArchiveConflict):
+		return fmt.Errorf("a file already exists at the export destination: %w", err)
+	case errors.Is(err, domain.ErrPluginArchiveUnsafe):
+		return fmt.Errorf("the plugin id is not a valid folder name: %w", err)
 	}
 	return err
 }

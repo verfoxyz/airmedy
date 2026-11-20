@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Download, FolderOpen, RotateCcw, AlertTriangle, Trash2 } from '@lucide/vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Switch, Input } from '@airmedy/ui'
 import * as LibraryService from '../../../bindings/airmedy/internal/infra/wails/libraryservice'
+import { isDialogCancelled } from '@/lib/wailsError'
 import * as DownloadService from '../../../bindings/airmedy/internal/infra/wails/downloadservice'
 import type { DuplicateCacheReport } from '../../../bindings/airmedy/internal/domain/models'
 import {
@@ -28,8 +29,13 @@ const appStore = useAppStore()
 const dirPlaceholder = computed(() => t('settings.download.dir_placeholder'))
 
 const pickDirectory = async () => {
-  const selected = await LibraryService.SelectFolder()
-  if (selected) await appStore.updateDownloadDir(selected)
+  try {
+    const selected = await LibraryService.SelectFolder()
+    if (selected) await appStore.updateDownloadDir(selected)
+  } catch (err) {
+    // Wails rejects on cancel; that is not a failure to report.
+    if (!isDialogCancelled(err)) console.error('Failed to select the download folder:', err)
+  }
 }
 
 const clearDirectory = () => appStore.updateDownloadDir('')

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ChevronRight, Globe, HardDrive } from '@lucide/vue'
+import { Check, ChevronRight, Globe, HardDrive, Loader2, Upload } from '@lucide/vue'
 import { Switch, Input } from '@airmedy/ui'
 import type { PluginInfo, PluginRowLabels } from './pluginTypes'
 
@@ -26,12 +26,20 @@ const props = defineProps<{
    * being a leaf. Every other plugin stays flat.
    */
   manageSources?: boolean
+  /**
+   * Export mode swaps the row's state controls for a single "export this plugin"
+   * action, so a package is never taken from a half-configured plugin.
+   */
+  exportMode?: boolean
+  exporting?: boolean
+  exported?: boolean
 }>()
 
 const emit = defineEmits<{
   toggle: [enabled: boolean]
   open: []
   'setting-change': [key: string, value: boolean | number]
+  export: []
 }>()
 
 const expanded = ref(false)
@@ -181,47 +189,62 @@ function settingNumber(setting: PluginInfo['settings'][number], value: string | 
       </div>
 
       <div class="flex items-center gap-3 shrink-0">
-        <!-- The network declaration sits next to the live state, so the user
-             reads "what it says it reaches" and "whether it is running" in one
-             glance. It is never hidden by the enable state: seeing it before
-             turning the plugin on is the whole point. -->
-        <span
-          v-if="plugin.kv"
-          class="flex items-center text-dim transition-opacity"
-          :class="networkClass"
-          :title="labels.storageLabel"
-          :aria-label="labels.storageLabel"
-          :data-test="`plugin-storage-${plugin.id}`"
+        <template v-if="!exportMode">
+          <!-- The network declaration sits next to the live state, so the user
+               reads "what it says it reaches" and "whether it is running" in one
+               glance. It is never hidden by the enable state: seeing it before
+               turning the plugin on is the whole point. -->
+          <span
+            v-if="plugin.kv"
+            class="flex items-center text-dim transition-opacity"
+            :class="networkClass"
+            :title="labels.storageLabel"
+            :aria-label="labels.storageLabel"
+            :data-test="`plugin-storage-${plugin.id}`"
+          >
+            <HardDrive class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          </span>
+          <span
+            v-if="showsNetwork"
+            class="flex items-center text-dim transition-opacity"
+            :class="networkClass"
+            :title="networkText"
+            :aria-label="networkText"
+            :data-test="`plugin-network-${plugin.id}`"
+            :data-network="(plugin.network ?? []).join(',')"
+          >
+            <Globe class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          </span>
+          <span class="flex items-center gap-1.5 text-xs text-dim" :data-test="`plugin-status-${plugin.id}`">
+            <span class="w-1.5 h-1.5 rounded-full" :class="dotClass" />
+            {{ statusText }}
+          </span>
+          <Switch
+            :model-value="plugin.enabled"
+            :disabled="!canToggle"
+            :data-test="`plugin-toggle-${plugin.id}`"
+            @update:model-value="(value: boolean) => emit('toggle', value)"
+          />
+        </template>
+        <button
+          v-else
+          type="button"
+          class="flex items-center gap-2 rounded-xl bg-foreground/[0.04] px-3 py-2 text-sm font-bold text-foreground transition-colors hover:bg-foreground/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+          :disabled="exporting"
+          :data-test="`plugin-export-${plugin.id}`"
+          @click="emit('export')"
         >
-          <HardDrive class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        </span>
-        <span
-          v-if="showsNetwork"
-          class="flex items-center text-dim transition-opacity"
-          :class="networkClass"
-          :title="networkText"
-          :aria-label="networkText"
-          :data-test="`plugin-network-${plugin.id}`"
-          :data-network="(plugin.network ?? []).join(',')"
-        >
-          <Globe class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        </span>
-        <span class="flex items-center gap-1.5 text-xs text-dim" :data-test="`plugin-status-${plugin.id}`">
-          <span class="w-1.5 h-1.5 rounded-full" :class="dotClass" />
-          {{ statusText }}
-        </span>
-        <Switch
-          :model-value="plugin.enabled"
-          :disabled="!canToggle"
-          :data-test="`plugin-toggle-${plugin.id}`"
-          @update:model-value="(value: boolean) => emit('toggle', value)"
-        />
+          <Loader2 v-if="exporting" class="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Check v-else-if="exported" class="w-4 h-4" aria-hidden="true" />
+          <Upload v-else class="w-4 h-4" aria-hidden="true" />
+          {{ exported ? labels.exportDone : labels.exportThis }}
+        </button>
       </div>
     </div>
 
     <!-- Declared switches. The value is owned by the host (plugin KV), so the
          plugin stays stateless and receives it on the call it affects. -->
-    <div v-if="plugin.settings && plugin.settings.length > 0" class="mt-3 space-y-2" data-test="plugin-settings">
+    <div v-if="!exportMode && plugin.settings && plugin.settings.length > 0" class="mt-3 space-y-2" data-test="plugin-settings">
       <div
         v-for="setting in plugin.settings"
         :key="setting.key"

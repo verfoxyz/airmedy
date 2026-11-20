@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { LASTFM_ROW_GRID } from '@/lib/lastfmRowColumns'
+import { markLastFmListFresh, resetLastFmFreshMarks } from '@/lib/lastfmRefreshFeedback'
 import { nextTick, reactive } from 'vue'
 import LastFmListView from './LastFmListView.vue'
 import DetailHero from '@/components/DetailHero.vue'
@@ -221,10 +222,11 @@ describe('LastFmListView (one persisted list)', () => {
     mocks.preparePlayback.mockResolvedValue('track-1')
     mocks.save.mockResolvedValue(true)
     mocks.playTrackIds.mockResolvedValue(undefined)
-    mocks.refreshList.mockResolvedValue(undefined)
-    mocks.refreshAll.mockResolvedValue(undefined)
+    mocks.refreshList.mockResolvedValue({ kind: '', added: 0, removed: 0, changed: false })
+    mocks.refreshAll.mockResolvedValue({ kind: '', added: 0, removed: 0, changed: false })
     mocks.refreshItem.mockResolvedValue(undefined)
     mocks.refreshWeek.mockResolvedValue(undefined)
+    resetLastFmFreshMarks()
     FakeIntersectionObserver.instances = []
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
   })
@@ -562,6 +564,77 @@ describe('LastFmListView (one persisted list)', () => {
 
     expect(mocks.refreshList).toHaveBeenCalledWith('top_tracks')
     expect(mocks.getList).toHaveBeenCalledTimes(2)
+  })
+
+  it('animates the rows when a detail refresh changed them', async () => {
+    mocks.getList.mockResolvedValue(list([item('One', 'matched'), item('Two', 'matched')]))
+    mocks.refreshList.mockResolvedValue({ kind: 'top_tracks', added: 1, removed: 0, changed: true })
+    const wrapper = await mountView()
+
+    await wrapper.find('[data-test="lastfm-list-more"]').trigger('click')
+    const label = [...document.body.querySelectorAll('span')].find(
+      (node) => node.textContent === 'lastfm.refresh_list',
+    )
+    label!.closest('div')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    await nextTick()
+
+    const rows = wrapper.findAll('[data-test="top-track-row"]')
+    expect(rows[0].classes()).toContain('lastfm-row-enter')
+    expect(rows[0].attributes('style')).toContain('animation-delay: 0ms')
+    expect(rows[1].attributes('style')).toContain('animation-delay: 40ms')
+    wrapper.unmount()
+  })
+
+  it('keeps the rows still when a refresh returns the same rows', async () => {
+    mocks.getList.mockResolvedValue(list([item('One', 'matched')]))
+    const wrapper = await mountView()
+
+    await wrapper.find('[data-test="lastfm-list-more"]').trigger('click')
+    const label = [...document.body.querySelectorAll('span')].find(
+      (node) => node.textContent === 'lastfm.refresh_list',
+    )
+    label!.closest('div')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    await nextTick()
+
+    expect(wrapper.find('[data-test="top-track-row"]').classes()).not.toContain('lastfm-row-enter')
+    wrapper.unmount()
+  })
+
+  it('plays the entrance once when the cards page marked the list fresh', async () => {
+    markLastFmListFresh('top_tracks')
+    mocks.getList.mockResolvedValue(list([item('One', 'matched')]))
+    const wrapper = await mountView()
+    await nextTick()
+
+    expect(wrapper.find('[data-test="top-track-row"]').classes()).toContain('lastfm-row-enter')
+    wrapper.unmount()
+
+    const again = await mountView()
+    await nextTick()
+    expect(again.find('[data-test="top-track-row"]').classes()).not.toContain('lastfm-row-enter')
+    again.unmount()
+  })
+
+  it('skips the row entrance when reduced motion is requested', async () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })))
+    markLastFmListFresh('top_tracks')
+    mocks.getList.mockResolvedValue(list([item('One', 'matched')]))
+    const wrapper = await mountView()
+    await nextTick()
+
+    expect(wrapper.find('[data-test="top-track-row"]').classes()).not.toContain('lastfm-row-enter')
+    wrapper.unmount()
   })
 
   it('shows the sticky bar when the hero title leaves the scroller', async () => {

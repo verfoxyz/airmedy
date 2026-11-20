@@ -213,13 +213,15 @@ at `/lastfm/lists/:kind` in card order: **Discover** (`lastfm.discover`),
 title, and track count + total duration (no artist/composer line); the weekly
 card replaces the duration with its `MM/DD – MM/DD` window. Hovering reveals
 **play all** (the album card's centred `bg-foreground` button) and a smaller
-outline **shuffle**; the cover's top-right corner carries **more** (*refresh
-this list*, *refresh all*) and the per-card refresh button. Play/shuffle read
-the stored rows, resolve the playable ones through the catalogue, and start the
-shared player; shuffle randomizes the resolved IDs. A row that fails to resolve
-is skipped and the page words it through the play notice (`play_matching`,
-`play_unavailable`, `play_skipped {count}`); the header's `Timer` toggle is the
-page's auto-refresh preference (stored in `localStorage`), not a settings key.
+outline **shuffle**; the cover's top-right corner carries only the per-card
+refresh button (no *more* menu). Play/shuffle read the stored rows, resolve the
+playable ones through the catalogue, and start the shared player; shuffle
+randomizes the resolved IDs. A row that fails to resolve is skipped and the page
+words it through the play notice (`play_matching`, `play_unavailable`,
+`play_skipped {count}`). The header carries labelled buttons — **Refresh all**
+(`RefreshCw` + `lastfm.refresh_all`, spinner and `lastfm.refreshing` while
+running) and **Auto refresh** (`Switch` + `lastfm.auto_refresh`, stored in
+`localStorage`, not a settings key); below `sm` only the icons remain.
 
 The lists are **persisted**. `LastFmService.ListRecommendationLists(autoRefresh)`
 reads the database; only a list that was never built (or a missing kind) triggers
@@ -232,16 +234,25 @@ refreshes, except for those explicit checks.
 Weekly lists are stored one per week under `weekly_echo:<from>`; the card uses the
 newest one.
 
-Refresh is explicit:
+Refresh is explicit and reports whether it changed anything:
 
-- the header button calls `RefreshAllRecommendationLists()` (every list);
-- a card's own button calls `RefreshRecommendationList(kind)` and touches only
-  that kind — the other lists and their `updated_at` stay unchanged; for
+- `RefreshAllRecommendationLists()` and `RefreshRecommendationList(kind)` return
+  `RefreshResult{kind, added, removed, changed}` from a before/after diff of the
+  stored `match_key` sets; an unchanged rebuild leaves `changed=false`;
+- the header button refreshes every list; a card's own button touches only that
+  kind — the other lists and their `updated_at` stay unchanged; for
   `weekly_echo` it re-fetches the newest completed week;
+- `changed=true` plays the card icon's one-shot 400ms turn and marks the kind in
+  memory; the detail page consumes that mark on its next visit and plays the
+  rows' staggered left-slide entrance once (280ms, 40ms per row, first 20 rows).
+  A detail refresh with `changed=true` plays it immediately; the weekly endpoint
+  returns no result, so its change is diffed from the loaded rows;
 - the weekly detail refreshes the week it is showing through
   `RefreshWeeklyEchoWeek(from)`;
 - a failed Last.fm request keeps the stored rows;
 - a refresh bypasses the 30-minute similar-answer cache.
+
+All row and icon animations are skipped under `prefers-reduced-motion`.
 
 The **Discover** list is rebuilt from the merged weekly seed set (ten track and
 ten artist seeds, see "Recommendation seeds" below), so a local listening history

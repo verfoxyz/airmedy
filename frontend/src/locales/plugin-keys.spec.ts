@@ -34,6 +34,7 @@ describe('plugin settings locale coverage', () => {
     'show_error', 'hide_error',
     'network_label', 'network_hosts', 'network_any', 'storage_label',
     'import', 'import_success', 'import_risk', 'import_overwrite_title', 'import_overwrite_message',
+    'export', 'export_this', 'export_done', 'exit_export', 'export_failed',
   ]
 
   it('declares every key the plugins section renders', () => {

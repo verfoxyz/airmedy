@@ -32,6 +32,8 @@ const labels: PluginRowLabels = {
   networkHosts: 'May contact {hosts}',
   networkAny: 'any address',
   storageLabel: 'Stores data',
+  exportThis: 'Export this plugin',
+  exportDone: 'Exported',
 }
 
 function plugin(overrides: Partial<PluginInfo> = {}): PluginInfo {

@@ -37,11 +37,11 @@ func TestDiscoverSeedsRotateByWeekAndAreStableInsideOne(t *testing.T) {
 	wednesday := time.Date(2026, 1, 7, 12, 0, 0, 0, time.UTC)
 	recommender.now = func() time.Time { return wednesday }
 
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("first build: %v", err)
 	}
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("second build: %v", err)
 	}
@@ -50,7 +50,7 @@ func TestDiscoverSeedsRotateByWeekAndAreStableInsideOne(t *testing.T) {
 	}
 
 	recommender.now = func() time.Time { return wednesday.AddDate(0, 0, 7) }
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("next week build: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestDiscoverFiltersLocalRecentSeedsAndCapsPerArtist(t *testing.T) {
 	recommender, _, store := newStoredRecommender(source, matcher)
 	recommender.now = fixedClock(1_800_000_000)
 
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("build: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestDiscoverStopsAtTheRequestBudget(t *testing.T) {
 	recommender, _, _ := newStoredRecommender(source, sourceMatcher())
 	recommender.now = fixedClock(1_800_000_000)
 
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("build: %v", err)
 	}
@@ -169,7 +169,7 @@ func TestDiscoverLoadMoreAppendsPagesAndExhausts(t *testing.T) {
 	recommender, _, store := newStoredRecommender(source, sourceMatcher())
 	recommender.now = fixedClock(1_800_000_000)
 
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("build: %v", err)
 	}
@@ -252,7 +252,7 @@ func TestDiscoverSurvivesARestart(t *testing.T) {
 	}
 	recommender, _, store := newStoredRecommender(source, sourceMatcher())
 	recommender.now = fixedClock(1_800_000_000)
-	if err := recommender.RefreshRecommendationList(
+	if _, err := recommender.RefreshRecommendationList(
 		context.Background(), domain.LastFmRecommendationDiscover); err != nil {
 		t.Fatalf("build: %v", err)
 	}

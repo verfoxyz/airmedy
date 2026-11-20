@@ -61,6 +61,7 @@ const EXPECTED_KEYS = [
   'refresh_all',
   'refresh_item',
   'refresh_list',
+  'refreshing',
   'save',
   'save_to_library',
   'search_artist',
