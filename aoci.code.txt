@@ -36,7 +36,7 @@ mobile-release.yml[OV6S]: F:打 mobile-v* tag 时构建签名 ARM64 APK，校验
 mobile-tag.yml[OV5T]: F:手动 bump 移动端版本并创建 mobile-vX.Y.Z tag | R:code:scripts/bump-mobile-version.sh | A:jobs.tag | S:只提交 mobile/androidApp/build.gradle.kts 一个文件，版本名与 version code 由脚本同时更新
 
 ===/<repository>/.qoder/===
-settings.local.json[FZ2T]: F:Qoder 本地权限白名单，仅放行若干只读的 grep/sed/ls 命令 | R:- | A:- | S:本地工具配置，不是仓库契约；不要据此推断应用权限或依赖它自动改文件
+settings.local.json[FI2T]: F:Qoder 本机设置：只读命令权限白名单，并声明 aoci-airmedy MCP server 的二进制与仓库路径 | R:- | A:随会话内联追加已放行命令；mcpServers.aoci-airmedy 的 command 即本仓 AOCI 可执行文件位置 | S:本机私有配置，含绝对路径；不是仓库契约，也不代表应用运行时权限
 
 ===/<repository>/agents/===
 INTERACTION.md[SG6T]: F:区分 Inquiry（只研究并给方案，不改文件）与 Directive（研究→策略→执行）的标记和响应规则 | R:- | A:- | S:[ASK] 前缀一律按 Inquiry 处理，不得修改文件；意图不明时必须先澄清再动工
@@ -103,7 +103,7 @@ README.md[SC7M]: F:应用设置契约：单行 app_settings 的强类型模型�
 README.md[SN8M]: F:桌面到移动端库同步 v1：桌面不可变计划、MQTT 请求与回执、局域网 HTTP 资源拉取与 Ed25519 签名 | R:code:internal/app/mobilesync/service.go, code:internal/infra/wails/mobile_library_sync_service.go | A:library.sync.request, library.sync.receipt, /mobile-sync/v1/plans | S:只有最终 complete 回执才结束计划；移动端必须在原子应用完成后才删旧镜像；签名输入是 signature 置空的紧凑 JSON
 
 ===/<repository>/catalog/ui/===
-README.md[SU8L]: F:前端 UI 契约：Vue 3 加 Vite 加 Tailwind v4 加 Pinia、哈希路由、搜索页与云端行右键菜单、歌词次行控件、主题变量、虚拟列表与设置面板 | R:code:frontend/src/stores/search.ts, code:frontend/src/components/catalog/CatalogResults.vue | A:SearchView, TrackTable, MainLayout | S:颜色只能来自主题 token；轨道列表必须虚拟滚动；本地与云端搜索各用独立 store，切模式不能显示旧关键词的结果；云端行菜单与行内按钮共用同一批处理函数，不可用项置灰不隐藏；ContextMenu 以点击外部、Escape 与外部滚动关闭
+README.md[SU8L]: F:前端 UI 契约：Vue 3 加 Vite 加 Tailwind v4 加 Pinia、哈希路由、搜索页与云端行右键菜单、歌词次行控件、主题变量、虚拟列表与设置面板 | R:code:frontend/src/stores/search.ts, code:frontend/src/components/catalog/CatalogResults.vue, code:frontend/src/composables/useContextMenu.ts | A:SearchView, TrackTable, MainLayout | S:颜色只能来自主题 token；轨道列表必须虚拟滚动；本地与云端搜索各用独立 store，切模式不能显示旧关键词的结果；云端行菜单与行内按钮共用同一批处理函数，不可用项置灰不隐藏；ContextMenu 以点击外部、Escape 与能移动锚点的滚动关闭，无关滚动不关闭
 
 ===/<repository>/docs/===
 README.md[SG5T]: F:docs 目录索引：记录尚未实现的插件接口决策与 Windows 构建的实机约束 | R:- | A:- | S:本文内容均为实机验证事实，变更时原位更新，不在旧结论下追加更正
@@ -114,7 +114,7 @@ player-entry-swap-plan.md[SU3T]: F:计划：播放条左下封面用于进入全
 plugin-api.md[SE6S]: F:插件接口设计：已实现能力的决策记录与尚未实现或已否决的接口形状，防止重复提议 | R:- | A:- | S:现状真相以 catalog/plugins 为准；播放地址不内置解析，且不提供 pic.fetch 路由
 plugin-settings-plan.md[SE5S]: F:计划：插件扩展设置页三档能力，L1 自有设置、L2 注入核心分组、L3 声明式子页面 | R:- | A:- | S:插件只能引用已注册的白名单设置 id，且一个 id 只允许一个插件绑定；插件自带 locale，不写核心语言包
 search-candidates-plan.md[SU4S]: F:计划：搜索框本地与云端关键词候选，含页面作用域、来源抽屉、防抖与最近搜索 | R:- | A:- | S:候选来源选择与结果页源 chips 是两套独立持久化状态，互不联动；云端开关关闭时不发任何网络请求
-windows-build.md[SO7S]: F:Windows 实机构建约束：MSYS2 mingw-w64 工具链、两条相反的临时目录规则、等价构建命令与随机崩溃根因，只记已实测事实 | R:- | A:- | S:环境事实唯一来源是本文件，原位更新不在旧结论下追加更正；编译临时目录在工作区、构建出的 exe 在 %TEMP%；AVChannelLayout 声明一律置零
+windows-build.md[SO7S]: F:Windows 实机约束唯一来源：MSYS2 mingw 工具链、两条相反的临时目录规则、等价构建命令、播放崩溃根因、node_modules 恢复与 Node 26 Web Storage 坑 | R:code:frontend/vitest.config.ts | A:新 shell 必须重设的环境变量；windows:build/verify 的 Git Bash 等价命令；依赖损坏的逐级恢复 | S:环境事实只在本文件原位更新，不在旧结论下追加更正；构建 exe 放 %TEMP%、编译 temp 放工作区；vitest 靠关 webstorage 才拿到 jsdom 存储
 
 ===/<repository>/docs/specs/catalog/===
 fix-in-library-badge.md[SQ5S]: F:已完成修复记录：本地曲目 availability 为空串导致云端搜索不显示已在库中徽标 | R:- | A:- | S:空串语义等同 ready；候选查询必须用 NULLIF(availability,'')，仅 COALESCE 会漏掉空串行
@@ -278,7 +278,7 @@ postcss.config.js[FV3T]: F:PostCSS 配置：启用 @tailwindcss/postcss 与 auto
 tailwind.config.js[FV4T]: F:Tailwind 配置：内容扫描路径与主题颜色别名 | R:- | A:- | S:颜色全部指向 CSS 变量不写死；需扫描 packages/ui 源码
 tsconfig.json[FV4T]: F:TypeScript 配置：严格模式、路径别名与包含范围 | R:- | A:- | S:bindings 由 wails 生成且 noImplicitAny 为 false，契约靠 Go 测试守
 vite.config.ts[FV5T]: F:Vite 构建配置：Wails 插件、字体与路径别名 | R:- | A:wailsBindingsStub | S:生产构建去除 console；绑定重建窗口用 stub 占位避免报错
-vitest.config.ts[FV4T]: F:Vitest 配置：jsdom 环境与路径别名 | R:- | A:- | S:环境为 jsdom 且开启 globals；别名须与 vite 配置保持一致
+vitest.config.ts[FV4T]: F:Vitest 配置：jsdom 环境、globals、路径别名与 Node 26 Web Storage 规避 | R:code:docs/windows-build.md | A:- | S:关 Node 26 webstorage 否则 jsdom localStorage 被遮蔽；别名须与 vite 一致
 
 ===/<repository>/frontend/public/===
 style.css[CU3S]: F:Vite 模板遗留的全局样式：root 字体、基础元素与 .input-box 按钮输入框样式 | R:- | A:- | S:属脚手架遗留含硬编码 hex 与 rgba；组件配色须走主题 token，不要在此扩充
@@ -300,7 +300,7 @@ AlbumViewFilter.vue[AU4S]: F:专辑视图过滤下拉：网格与列表切换、
 ArtistCard.vue[AU5S]: F:艺人卡片：manual、local、online 三来源 artwork 客户端解析，支持 card 与 avatar 两种形态及在线拉取 | R:- | A:resolvedKey, maybeFetchOnline, subscribeGlobal | S:三来源各存一列只在读取时定优先级，写入不互相覆盖；在线关闭时即使有缓存也不回退；仅在会显示且未缓存时触发 GetArtistArtwork；offGlobal 在 onUnmounted 释放
 ComposerCard.vue[AU2T]: F:作曲者卡片：PenTool 占位图与名称，点击发出 id | R:- | A:- | S:封面为占位图无真实封面；空名回退 library.unknown_composer
 ConfirmDialog.vue[AU4T]: F:通用确认对话框：基于 @airmedy/ui 的 Modal，支持 danger 样式与自定义按钮文案 | R:- | A:handleConfirm, handleCancel | S:confirm 必须先于 update:open 发出，否则父组件清空目标后确认丢失
-ContextMenu.vue[AU5S]: F:通用右键菜单：Teleport 到 body，视口边界翻转定位、子菜单悬停展开、禁用与危险与分隔项样式，以及 Escape 与外部滚动关闭 | R:- | A:handleItemClick, handleMouseEnter, onKeydown, onScroll | S:定位按 getBoundingClientRect 做视口钳制防溢出；禁用项、分隔项及有子菜单项不触发 action；点击外部遮罩、Escape 或菜单外滚动关闭，子菜单自身滚动不关闭
+ContextMenu.vue[AU5S]: F:通用右键菜单：Teleport 到 body，视口边界翻转定位、子菜单悬停展开、禁用与危险与分隔项样式，以及 Escape 与遮罩点击关闭 | R:code:frontend/src/composables/useContextMenu.ts | A:handleItemClick, handleMouseEnter, onKeydown | S:定位按 getBoundingClientRect 做视口钳制防溢出；禁用项、分隔项及有子菜单项不触发 action；Escape 与点击遮罩只 emit close，滚动关闭不在本组件，由 useContextMenu 按锚点判定
 CreatePlaylistDialog.vue[AU4T]: F:新建或重命名歌单对话框：基于 @airmedy/ui 的 Modal 与 Input，名称 trim 后确认 | R:- | A:submit | S:空名称不得提交；打开时用 flush:post 重置名称并聚焦 Input；确认文案按是否重命名切换
 CreatePlaylistWithTracksDialog.vue[AU3T]: F:带曲目新建歌单对话框：复用 CreatePlaylistDialog，确认后调用 useCreatePlaylistWithTracks 创建 | R:- | A:handleConfirm | S:仅当 update:open 为 false 时调用 close；名称校验交给基础对话框
 DeleteTrackDialog.vue[AU5S]: F:删除曲目对话框：按本地或 remote 与歌单上下文提供移除成员、删除文件、从库移除三种动作并内联显示错误 | R:- | A:removeFromPlaylist, deleteFile, removeFromLibrary | S:hasLocalFile 按 path 非空且非 remote 协议判定；favorites 无移除成员选项；删除文件走 DeleteTrackFile，remote 走 RemoveTrackFromLibrary；后端错误原文内联展示
@@ -337,7 +337,7 @@ PlaylistArtwork.vue[AU4T]: F:歌单封面：自定义 key 或最多 4 张曲目�
 PlaylistCard.vue[AU3T]: F:歌单卡片：PlaylistArtwork、名称与类型标签，点击与右键发事件 | R:- | A:- | S:智能歌单显示 smart_playlist 文案
 PlaylistGrid.vue[AU4T]: F:歌单网格：VirtualizedGrid 渲染 PlaylistCard，接导航与右键菜单 | R:- | A:onContextMenu | S:右键菜单回调透传重命名、编辑规则与删除
 QueueDrawer.vue[AU4T]: F:队列抽屉：标题栏显示电台状态与数量、滚动到当前、关闭，内嵌 QueueTrackList | R:- | A:scrollToCurrentTrack | S:打开后延迟 100ms 滚动到当前；定时器须清理
-QueueTrackList.vue[AU5S]: F:队列虚拟列表：拖拽重排、点或双击播放、右键菜单、可滚动到当前 | R:- | A:scrollToCurrentTrack, onContextMenu | S:用 v-model 可写 ref；首次挂载等布局后再滚动；卸载清理 ResizeObserver 与 rAF
+QueueTrackList.vue[AU5S]: F:队列虚拟列表：拖拽重排、点或双击播放、右键菜单、可滚动到当前 | R:code:frontend/src/components/TrackContextMenu.vue | A:scrollToCurrentTrack, onContextMenu | S:用 v-model 可写 ref；首次挂载等布局后再滚动；卸载清理 ResizeObserver 与 rAF；列表滚动不关闭右键菜单，关闭由锚点判定
 RestartModal.vue[AU4T]: F:确认对话框：设置变更后提示重启，确认走 appStore.restartApp | R:- | A:handleRestart | S:取消或关闭都不重启；重启由 appStore.restartApp 执行
 RomanizationToggle.vue[AU4T]: F:罗马音开关按钮：按 enabled 显示填充态，按 mandarinDefault 切换提示 | R:- | A:activate | S:只发 activate 不自行改状态；mini 与普通态用不同 token 配色
 RuleBuilder.vue[AB5T]: F:智能歌单规则构建器：多分组 all 或 any 匹配，增删分组与规则数上限 | R:- | A:addGroup, updateGroup | S:规则总数达 MAX_RULES 时禁用加分组；子组用替换不原地改
@@ -356,7 +356,7 @@ SyncedLyricsView.vue[AU6S]: F:同步歌词视图：逐行高亮与跟随滚动�
 TrackCard.vue[AU4T]: F:曲目卡片：封面或专辑封面回退、标题、艺人与专辑，含播放与右键 | R:- | A:- | S:无封面用 Music 占位；艺人无 id 不触发 artist-click
 TrackContextMenu.vue[AU5T]: F:曲目右键菜单宿主：单曲或多选菜单，编辑时挂载 MetadataEditDialog | R:- | A:open, openMulti, close | S:菜单项由 useTrackContextMenu 构建；经 ref expose 三个方法
 TrackInfoDrawer.vue[AU5S]: F:曲目详情抽屉：封面、音质徽章与元数据列表，按 identity 解析远端封面 | R:- | A:artworkUrl, qualityBadge | S:抽屉不跟随播放只显示打开时曲目；远端封面先 artwork_key 再按身份解析
-TrackTable.vue[AU8L]: F:虚拟曲目表格：列排序、多选、拖拽重排、右键与滚动到当前，含虚拟与整页模式 | R:- | A:displayTracks, cycleSort, handleTrackClick | S:VirtualList 用 v-model 可写 ref；点当前行抑制自动滚动；表头与列表横向同步
+TrackTable.vue[AU8L]: F:虚拟曲目表格：列排序、多选、拖拽重排、右键与滚动到当前，含虚拟与整页模式 | R:code:frontend/src/components/TrackTableRow.vue, code:frontend/src/components/TrackContextMenu.vue | A:displayTracks, cycleSort, handleTrackClick, handleScroll | S:VirtualList 用 v-model 可写 ref；点当前行抑制自动滚动；表头与列表横向同步；列表滚动不关闭右键菜单，关闭由锚点判定
 TrackTableFilter.vue[AU4T]: F:曲目表过滤下拉：排序列、可选列与紧凑模式切换，simpleMode 下隐藏 | R:- | A:select-sort | S:列与排序改动写入 useTrackTableSettings；simpleMode 不渲染入口
 TrackTableHeader.vue[AU6M]: F:曲目表头：列拖拽排序、列宽拖动调整与排序方向，支持 glass 变体 | R:- | A:startResize, onDrop | S:拖列宽前冻结宽度快照；拖拽结束抑制 click 排序；卸载移除尺寸监听
 TrackTableRow.vue[AU6M]: F:曲目行：按可见列渲染单元格，当前曲目显示播放条，含下载进度环 | R:- | A:downloadState, isCurrentTrack | S:选中态用 primary 色；album.id 为空时专辑不可点；当前行以播放条替代行号
@@ -424,7 +424,7 @@ useAddToPlaylistMenu.ts[SC3T]: F:构造新建歌单菜单项，打开带曲目�
 useAlbumContextMenu.ts[SB4S]: F:专辑右键菜单：播放、随机、下一首、入队、收藏与加入歌单 | R:- | A:buildMenuItems, getTracks | S:无预置曲目才按专辑 id 拉取；入队只加未在队列的曲目；收藏标签按是否已收藏切换
 useAlbumListSettings.ts[SC3T]: F:专辑列表可见列设置，localStorage 持久化 | R:- | A:toggleColumn, ALBUM_COLUMNS | S:模块级共享 ref；列变更 deep watch 写 localStorage；默认显示艺人与年份
 useArtworkCrossfadeOpacity.ts[SA4T]: F:封面交叉淡入透明度：用等功率曲线驱动新旧图层 | R:- | A:start, stop | S:按 transitionId 变化重启；卸载取消 rAF；无 crossfade 时两层皆显
-useContextMenu.ts[SC3T]: F:右键菜单状态：visible、坐标与菜单项，含打开与关闭 | R:- | A:open, close | S:open 阻止默认与冒泡并记录鼠标坐标；每次调用返回独立实例
+useContextMenu.ts[SC3T]: F:右键菜单状态：visible、坐标、菜单项与开菜单时的锚点元素，以及锚点感知的滚动关闭判定 | R:code:frontend/src/components/ContextMenu.vue | A:open, close | S:close 必须解绑 scroll 监听并置空锚点；无锚点开菜单时任意滚动即关
 useCreatePlaylistWithTracks.ts[SB3T]: F:带曲目新建歌单：模块级状态供菜单触发与全局对话框读取 | R:- | A:open, create | S:open 对 trackID 去重；create 先建歌单再批量加曲目；状态模块级共享
 useDeleteTrackDialog.ts[SB3T]: F:删除曲目对话框状态：目标曲目、来源歌单与开关 | R:- | A:open, close | S:状态模块级共享；playlistId 缺省为 null 表示非歌单或智能歌单
 useDetailRouteLoader.ts[SC4T]: F:详情页按路由 id 加载：覆盖首访、同路由换 id 与 KeepAlive 重入 | R:- | A:- | S:陈旧响应由各视图自管；onActivated 覆盖 KeepAlive 重入场景；三者任一触发 load
@@ -1953,3 +1953,6 @@ fix-promoted-artwork.md[SW5T]: F:下载曲目丢封面的修复记录：封面�
 
 ===/<repository>/frontend/src/components/lyrics/===
 LyricsSecondaryControl.vue[AU5T]: F:歌词次行三选一控件：radiogroup、置灰项带 tooltip、方向键交给父级 | R:code:frontend/src/composables/useLyricsSecondary.ts | A:LyricsSecondaryControl | S:禁用项不触发 select；方向键只发 navigate；根与按钮均 whitespace-nowrap 且按钮 shrink-0，窄容器下文字不得竖排换行
+
+===/<repository>/docs/specs/ui/===
+fix-menu-dismiss-on-foreign-scroll.md[SU5M]: F:右键菜单关闭规格：滚动只在能移动锚点时关闭菜单，列出判定顺序、改动落点、测试与人工验收清单 | R:code:frontend/src/composables/useContextMenu.ts,code:frontend/src/components/ContextMenu.vue,code:frontend/src/components/TrackTable.vue,code:catalog/ui/README.md | A:已完成的修复规格：六条锚点判定顺序、Vitest 用例清单、18 个右键入口的人工验收、catalog 契约更新要求；状态行为已完成，附 vue-tsc 退出 0 与定向测试复核，并记录全量 vitest 失败归因于 Node 26 而非本改动 | S:关闭判定落在 useContextMenu 而非组件 prop，避免穿过 18 个渲染点；close() 须置空 anchor 防泄漏；不做歌词白名单与跟随重定位

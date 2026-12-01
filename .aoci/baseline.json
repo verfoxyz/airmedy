@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T14:55:56Z",
-  "updated_at": "2026-11-20T15:21:31Z",
+  "updated_at": "2026-12-01T16:18:41Z",
   "files": {
     ".buildtmp/aubio-build-airmedy-windows/src/python/tests/_tools.py": {
       "role": "observe",
@@ -1301,9 +1301,9 @@
     },
     ".qoder/settings.local.json": {
       "role": "index",
-      "sha256": "3b9c0fc0810e1671a690a700e446eea90d36bbaa27b5c20641713b8d32bad5ee",
-      "size": 989,
-      "normalized_sha256": "3b9c0fc0810e1671a690a700e446eea90d36bbaa27b5c20641713b8d32bad5ee"
+      "sha256": "34d9fb926b61a9f851b1dcfbebcf3abb7b6f72c6cbc4319b31e094a34d6a1041",
+      "size": 5778,
+      "normalized_sha256": "34d9fb926b61a9f851b1dcfbebcf3abb7b6f72c6cbc4319b31e094a34d6a1041"
     },
     "AGENTS.md": {
       "role": "index",
@@ -1349,9 +1349,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "a1d68aa9be8e8f8a7642c4fce5cd94fbc1dda896decbe7d69eae6539c9859ce3",
-      "size": 366750,
-      "normalized_sha256": "a1d68aa9be8e8f8a7642c4fce5cd94fbc1dda896decbe7d69eae6539c9859ce3"
+      "sha256": "8deda0a1583a3d7d05ccd594cce3038e1eec330ec8eacec20b9c70e2196044cd",
+      "size": 368483,
+      "normalized_sha256": "8deda0a1583a3d7d05ccd594cce3038e1eec330ec8eacec20b9c70e2196044cd"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -1502,9 +1502,9 @@
     },
     "catalog/ui/README.md": {
       "role": "index",
-      "sha256": "a7c6c1769fcad67dd61565358bade7a72361a8df45e5521c98edd97779f0bf9d",
-      "size": 70941,
-      "normalized_sha256": "a7c6c1769fcad67dd61565358bade7a72361a8df45e5521c98edd97779f0bf9d"
+      "sha256": "9af61c1e27eff4d245ebbc0cf4623f459f19687791323d0f642bcd8fd12d3143",
+      "size": 71481,
+      "normalized_sha256": "9af61c1e27eff4d245ebbc0cf4623f459f19687791323d0f642bcd8fd12d3143"
     },
     "docs/README.md": {
       "role": "index",
@@ -2220,11 +2220,17 @@
       "size": 5772,
       "normalized_sha256": "45189758924f9cdf46c7ae12ef0a14ec425762872f0788b5e2a3eb7b0bc28236"
     },
+    "docs/specs/ui/fix-menu-dismiss-on-foreign-scroll.md": {
+      "role": "index",
+      "sha256": "dc8316d1e0812ada045415a871ce451ff053d93adc7ba2031fea0b5d11d37fb9",
+      "size": 15596,
+      "normalized_sha256": "dc8316d1e0812ada045415a871ce451ff053d93adc7ba2031fea0b5d11d37fb9"
+    },
     "docs/windows-build.md": {
       "role": "index",
-      "sha256": "001af14c784b42e909b7858a83e132233acdf00b2549079ee774ac3336120136",
-      "size": 7321,
-      "normalized_sha256": "001af14c784b42e909b7858a83e132233acdf00b2549079ee774ac3336120136"
+      "sha256": "a96a73ef3b37d3d7f233cdd655078348c0c6bddea7059733a4468023f641cd75",
+      "size": 8820,
+      "normalized_sha256": "a96a73ef3b37d3d7f233cdd655078348c0c6bddea7059733a4468023f641cd75"
     },
     "examples/plugins/.gitignore": {
       "role": "index",
@@ -2455,15 +2461,15 @@
     },
     "frontend/src/components/ContextMenu.spec.ts": {
       "role": "observe",
-      "sha256": "5fd3ba0d9a9b75706f355ba93e1d9592698b568c27beeb844cc53d807f23c465",
-      "size": 6927,
-      "normalized_sha256": "5fd3ba0d9a9b75706f355ba93e1d9592698b568c27beeb844cc53d807f23c465"
+      "sha256": "7f67fe7720ccd9f602461ccea6f231377b32a8b94c5c91beeaaedea486e63c28",
+      "size": 6951,
+      "normalized_sha256": "7f67fe7720ccd9f602461ccea6f231377b32a8b94c5c91beeaaedea486e63c28"
     },
     "frontend/src/components/ContextMenu.vue": {
       "role": "index",
-      "sha256": "f939237b78d101196965e74409a47897d9ca17dba03d4f5264e030d6af165b5f",
-      "size": 7162,
-      "normalized_sha256": "f939237b78d101196965e74409a47897d9ca17dba03d4f5264e030d6af165b5f"
+      "sha256": "805be7144a63faeaf39be488364f9aa59c2869c1f1a7a2b0de4b78571b8ec913",
+      "size": 6774,
+      "normalized_sha256": "805be7144a63faeaf39be488364f9aa59c2869c1f1a7a2b0de4b78571b8ec913"
     },
     "frontend/src/components/CreatePlaylistDialog.vue": {
       "role": "index",
@@ -2809,9 +2815,9 @@
     },
     "frontend/src/components/QueueTrackList.vue": {
       "role": "index",
-      "sha256": "2ab6a11b955c717a3e80f156268c9a066749e8fabc79462510d1d287dc8c6651",
-      "size": 5243,
-      "normalized_sha256": "2ab6a11b955c717a3e80f156268c9a066749e8fabc79462510d1d287dc8c6651"
+      "sha256": "b86e8c16ea7389e13cac71b7ca8d23b4fc9f8f798d7e937f45d2440d31f8e3a7",
+      "size": 5207,
+      "normalized_sha256": "b86e8c16ea7389e13cac71b7ca8d23b4fc9f8f798d7e937f45d2440d31f8e3a7"
     },
     "frontend/src/components/RestartModal.vue": {
       "role": "index",
@@ -2965,9 +2971,9 @@
     },
     "frontend/src/components/TrackTable.vue": {
       "role": "index",
-      "sha256": "360be9d2af9d375733a3e733ae70a5389d7d99362098c641246282f59ff3b6b9",
-      "size": 17567,
-      "normalized_sha256": "360be9d2af9d375733a3e733ae70a5389d7d99362098c641246282f59ff3b6b9"
+      "sha256": "c4c73b133ceb76b8c530b681262ddd0bc0fc76a9f0a7ce4e8336300f59b82559",
+      "size": 17533,
+      "normalized_sha256": "c4c73b133ceb76b8c530b681262ddd0bc0fc76a9f0a7ce4e8336300f59b82559"
     },
     "frontend/src/components/TrackTableFilter.vue": {
       "role": "index",
@@ -3461,11 +3467,17 @@
       "size": 1387,
       "normalized_sha256": "2dcf1ff3eaf9333e0d886f0d90a04be8f9b89288bb18ab505bf3c6bfc4c33513"
     },
+    "frontend/src/composables/useContextMenu.spec.ts": {
+      "role": "observe",
+      "sha256": "d2c206c06344317e7334a333c9f5e15ffb85433043d78c7c82f3e6e9f00f3a7d",
+      "size": 5294,
+      "normalized_sha256": "d2c206c06344317e7334a333c9f5e15ffb85433043d78c7c82f3e6e9f00f3a7d"
+    },
     "frontend/src/composables/useContextMenu.ts": {
       "role": "index",
-      "sha256": "879bb5456ad30ad30447236ae75d036132e088844e310c8ece39a811838fec24",
-      "size": 759,
-      "normalized_sha256": "879bb5456ad30ad30447236ae75d036132e088844e310c8ece39a811838fec24"
+      "sha256": "9fb8eabfdf89f38482901cc4c544d2195416bd2f5602055ca2379addf8a25e90",
+      "size": 2428,
+      "normalized_sha256": "9fb8eabfdf89f38482901cc4c544d2195416bd2f5602055ca2379addf8a25e90"
     },
     "frontend/src/composables/useCreatePlaylistWithTracks.ts": {
       "role": "index",
@@ -4303,9 +4315,9 @@
     },
     "frontend/vitest.config.ts": {
       "role": "index",
-      "sha256": "8b46e2e69b233612684fc2fbdd38b3e7e8bd853b806826d683f61b95aa80be02",
-      "size": 445,
-      "normalized_sha256": "8b46e2e69b233612684fc2fbdd38b3e7e8bd853b806826d683f61b95aa80be02"
+      "sha256": "3e2aca63128a4b7124af5625afed0be5a32e1af2010dcf689f17970157ca48b2",
+      "size": 555,
+      "normalized_sha256": "cc4590088fe5d27da0ce71f291e077870ff08672d4d8dc976b325c86d8e026f2"
     },
     "go.mod": {
       "role": "index",
