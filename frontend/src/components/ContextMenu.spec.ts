@@ -106,10 +106,10 @@ describe('ContextMenu', () => {
     expect(w.emitted('close')).toBeTruthy()
   })
 
-  it('closes when the page scrolls outside the menu', () => {
+  it('leaves scroll dismissal to useContextMenu instead of closing by itself', () => {
     const w = mountMenu()
     window.dispatchEvent(new Event('scroll'))
-    expect(w.emitted('close')).toBeTruthy()
+    expect(w.emitted('close')).toBeFalsy()
   })
 
   it('stays open while its own submenu scrolls', async () => {

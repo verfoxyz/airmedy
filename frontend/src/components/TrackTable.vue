@@ -244,7 +244,6 @@ function handleScroll(e: Event) {
   if (headerContainerRef.value) {
     headerContainerRef.value.scrollLeft = target.scrollLeft
   }
-  trackContextMenu.value?.close()
 }
 
 function handleHeaderScroll(e: Event) {

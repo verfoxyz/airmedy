@@ -111,24 +111,14 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && props.visible) emit('close')
 }
 
-/** A scroll anywhere but inside the menu itself means the anchor moved away.
- *  Capture is required because most lists scroll an inner container, not the
- *  window; the submenu's own overflow stays open. */
-function onScroll(event: Event) {
-  if (!props.visible) return
-  const target = event.target
-  if (target instanceof Node && (menuEl.value?.contains(target) || submenuEl.value?.contains(target))) return
-  emit('close')
-}
-
+/** Scroll dismissal is not handled here: only `useContextMenu` knows the
+ *  element the menu was opened from, so it decides which scrolls matter. */
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  window.addEventListener('scroll', onScroll, true)
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
-  window.removeEventListener('scroll', onScroll, true)
 })
 
 </script>

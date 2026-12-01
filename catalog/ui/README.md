@@ -189,8 +189,14 @@ blocked row, with `blocked_reason` as its hint), and `复制「艺人 - 标题�
 `复制来源信息` (the `provider/external_id` identity — the `catalog.search`
 contract carries no web URL). Unavailable entries are disabled, never hidden, so
 the order never jumps, and each action emits the same event as its inline button.
-The shared `ContextMenu` closes on an outside click, Escape, and any scroll
-outside itself (its own submenu scrolls freely).
+The shared `ContextMenu` closes on an outside click, Escape, and only those scrolls that
+can move the anchor it was opened from. That judgement belongs to `useContextMenu`, not
+to the component: the composable records the element the `contextmenu` event targeted and
+closes when the anchor left the document, when the window or document itself scrolls, or
+when one of the anchor's ancestors scrolls. Any other scroller — the lyrics panel
+following the current line, another pane, a header synced to the body — leaves the menu
+open, and so does the submenu's own overflow. An open that yields no anchor (a
+synthesised event) falls back to closing on any scroll.
 
 Rows render covers from a **host-local asset URL** and load them lazily per row.
 `CatalogResults` observes each row with a 200px preload margin; only a row that enters

@@ -75,7 +75,7 @@ defineExpose({ scrollToCurrentTrack })
     <VirtualList v-show="store.queue.length > 0" ref="scroller" data-test="queue-track-list" :model-value="store.queue"
       @update:model-value="store.reorderQueue" data-key="id" :size="64" :delay="120" :force-fallback="true"
       fallback-class="drag-chosen" chosen-class="drag-chosen" :ghost-style="{ display: 'none' }"
-      class="h-full overflow-y-auto select-none" :class="{ 'opacity-0': !isReady }" @scroll="trackContextMenu?.close()">
+      class="h-full overflow-y-auto select-none" :class="{ 'opacity-0': !isReady }">
       <template #item="{ record: item, index }">
         <div
           class="w-full flex items-center gap-3 pl-3 h-16 border-l-2 text-left hover:bg-foreground/[0.04] transition-colors group relative"
