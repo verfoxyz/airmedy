@@ -1,6 +1,6 @@
 # 本机环境与构建（Windows）
 
-> 只记**已实测**的约束，防止重复排查。最后更新：2026-11-06
+> 只记**已实测**的约束，防止重复排查。最后更新：2026-12-02
 
 ## 1. 环境变量（每次新 shell 都要重设）
 
@@ -139,7 +139,33 @@ pnpm install --frozen-lockfile
 **预防**：不要用 `git clean -xdf` 清仓库；store 与 `node_modules` 都在仓库内，
 一次误清就要重新下载 500 MB。杀软对 `node_modules` 的扫描也会造成间歇性缺文件。
 
-## 7. 已失效的旧结论（别再照做）
+## 7. Node 26（scoop）会吃掉 jsdom 的 localStorage
+
+Node ≥ 26 的实验性 Web Storage 会在 `globalThis` 上预定义 `localStorage`
+（不给 `--localstorage-file` 时读取返回 `undefined`）。vitest 1.6 的
+`populateGlobal` 对「全局上已存在的键」不再从 window 搬运，于是 jsdom 自己的
+`localStorage` 被 Node 的空壳遮蔽，测试里 `localStorage.getItem/clear` 直接抛
+`Cannot read properties of undefined`。
+
+**症状**：`cd frontend && npx vitest run` 大面积失败（本机实测 14 个 spec 文件 / 206 项），
+单跑其中任一文件也一样；`node -p "typeof localStorage"` 返回 `undefined` 并打出
+`ExperimentalWarning: localStorage is not available because --localstorage-file was not provided`。
+winget 的旧版 Node 没有该全局，所以换到 scoop 的 `nodejs` 26 后才复现。
+
+**修复**（已落 `frontend/vitest.config.ts`，无需改业务代码）：
+
+```ts
+poolOptions: { threads: { execArgv: ['--no-experimental-webstorage'] } }
+```
+
+worker 里没有 Node 的 `localStorage` 占位，vitest 就会正常搬运 jsdom 的版本。
+修完 `npx vitest run` 只剩 3 项失败，属 `SyncedLyricsView`/`PlainLyricsView`
+（次行歌词模式遗留，见 `git log -- frontend/src/components/SyncedLyricsView.spec.ts`）。
+
+> `document.defaultView` 与 `window` 在 vitest 里都被重写成全局对象，**拿不到**真正的
+> jsdom window，所以别指望在 setup 文件里从 `window.localStorage` 补回来。
+
+## 8. 已失效的旧结论（别再照做）
 
 - ~~`TestPlaylistMutationLWWIsDurableAndDeterministic` 在 Windows 必失败，不要修~~
   —— 那是 `%TEMP%` 被拦造成的误诊；现在默认 temp 和工作区 temp 都通过。
