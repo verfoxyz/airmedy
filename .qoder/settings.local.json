@@ -6,7 +6,33 @@
       "Bash(ls internal/infra/sqlite/*.go | grep -i -E \"sqlite|migrat|connect|database\" ; grep -rn \"func NewDB\" internal/infra/sqlite | head; grep -rn \"type DB struct\" internal/infra/sqlite | head)",
       "Bash(grep -rn \"expires_at\" internal/infra/sqlite/*.go | head -30; grep -rn \"time.Now\\(\\).UTC\\(\\)\\\\|datetime\\('now'\\)\" internal/infra/sqlite/*repository*.go | head -20)",
       "Bash(grep -rn \"GetRecommendations\\(\" internal frontend/src --include=*.go --include=*.ts --include=*.vue | head -20; grep -rn \"seedTopTrackStates\" internal --include=*.go)",
-      "Bash(tr -d '\\\\000' < .gotmp/test.out | head -20)"
+      "Bash(tr -d '\\\\000' < .gotmp/test.out | head -20)",
+      "Bash(cd /d/code/music/airmedy && grep -rln \"scrollIntoView\\\\|scrollTop\" frontend/src --include=*.vue --include=*.ts | head -30 && echo \"=== menus ===\" && grep -rln \"ContextMenu\" frontend/src | head -40)",
+      "Bash(cd /d/code/music/airmedy && wc -l frontend/src/components/ContextMenu.vue frontend/src/components/TrackContextMenu.vue frontend/src/composables/useContextMenu.ts frontend/src/composables/useLyricsScrollMotion.ts frontend/src/components/LyricsDrawer.vue frontend/src/components/SyncedLyricsView.vue frontend/src/lib/gpuLyricsRenderer.ts && grep -rn \"radix-vue\\\\|reka-ui\" package.json frontend/package.json | head)",
+      "Bash(cd /d/code/music/airmedy && echo \"=== useContextMenu users ===\" && grep -rln \"useContextMenu\" frontend/src | sort && echo \"=== ContextMenu.vue users ===\" && grep -rln \"from '@/components/ContextMenu.vue'\\\\|components/ContextMenu\" frontend/src | sort && echo \"=== TrackContextMenu ===\" && cat frontend/src/components/TrackContextMenu.vue)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -rn \"addEventListener\\('scroll'\\\\|@scroll.capture\\\\|dismiss\" components views composables | grep -v spec | head -20 && echo \"=== TrackTable menu ===\" && grep -n \"ContextMenu\\\\|contextmenu\" components/TrackTable.vue | head -20 && echo \"=== who renders TrackContextMenu ===\" && grep -rln \"TrackContextMenu\" . | sort)",
+      "Bash(cd /d/code/music/airmedy && grep -n \"scroll\" frontend/src/components/ContextMenu.spec.ts && echo \"=== lyrics specs ===\" && ls docs/specs/lyrics docs/specs/track-actions docs/specs/player && echo \"=== drawer scroll ===\" && grep -n \"scroll\\\\|SyncedLyrics\" frontend/src/components/LyricsDrawer.vue | head -20)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -rn \"MenuContent\\\\|ContextMenuRoot\\\\|PopoverContent\" --include=*.vue . | grep -v spec | awk -F: '{print $1}' | sort | uniq -c | sort -rn | head -15)",
+      "Bash(cd /d/code/music/airmedy && grep -rln \"ContextMenuRoot\\\\|MenuContent\\\\|PopoverContent\\\\|DismissableLayer\" packages/ui/src frontend/src 2>/dev/null | head && echo \"=== ui menus ===\" && ls packages/ui/src 2>/dev/null | head -40)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -n \"TrackContextMenu\\\\|SyncedLyricsView\\\\|LyricsDrawer\" components/FullScreenPlayer.vue components/PlayerFooter.vue | head)",
+      "Bash(cd /d/code/music/airmedy && grep -n \"scrollLeft\\\\|scrollTop\\\\|scrollTo\\\\|animation\" packages/ui/src/MarqueeText.vue | head -20 && echo \"=== other programmatic scrollers ===\" && grep -rn \"scrollLeft\\\\s*=\\\\|scrollTo\\(\\\\|behavior:\" --include=*.vue --include=*.ts frontend/src packages/ui/src | grep -v spec | head -25)",
+      "Bash(cd /d/code/music/airmedy && echo \"=== MiniPlayerLyrics users ===\" && grep -rn \"MiniPlayerLyrics\" --include=*.vue frontend/src | grep -v spec && echo \"=== marquee keyframes ===\" && sed -n 85,100p packages/ui/src/MarqueeText.vue && echo \"=== MarqueeText users ===\" && grep -rln \"MarqueeText\" --include=*.vue frontend/src | head)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -rn \"scrollIntoView\\\\|scrollToIndex\\\\|ensureVisible\\\\|scrollTop =\" --include=*.vue --include=*.ts . | grep -v spec | head -20)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -rn \"@scroll\" --include=*.vue components views | grep -v spec && echo \"=== handlers that close on scroll ===\" && grep -rn -A6 \"function handleScroll\\\\|function onScroll\" --include=*.vue components views | grep -i \"close\\(\\)\" | head -20)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -n -A5 \"function handleScroll\" components/DetailPageLayout.vue components/VirtualizedGrid.vue components/EntityExplorerLayout.vue)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -rn \"new MouseEvent\\\\|dispatchEvent\\(new\\\\|contextMenu.open\\(\\\\|\\\\.open\\(\\\\$\" --include=*.vue --include=*.ts components views composables | grep -v spec | head -20)",
+      "Bash(cd /d/code/music/airmedy && grep -rn -i \"scroll\" catalog/ui/README.md | head -10 && echo \"=== spec assertions ===\" && grep -rn -i \"scroll\" frontend/src/components/TrackTable.spec.ts frontend/src/components/QueueTrackList.spec.ts | head -10 && echo \"=== ctx spec head ===\" && sed -n 1,40p frontend/src/components/ContextMenu.spec.ts)",
+      "Bash(cd /d/code/music/airmedy/frontend/src && grep -rln \"<ContextMenu\" --include=*.vue . | sort && echo \"=== sites count of contextMenu.open ===\" && grep -rn \"contextMenu.open\\(\" --include=*.vue . | wc -l)"
     ]
+  },
+  "mcpServers": {
+    "aoci-airmedy": {
+      "command": "C:/aoci/bin/aoci.exe",
+      "args": [
+        "mcp",
+        "--repo",
+        "D:/code/music/airmedy"
+      ]
+    }
   }
 }
