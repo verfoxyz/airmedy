@@ -4,6 +4,12 @@
 > 类型：Bug 修复（交互契约变更）
 > 影响面：全应用 18 个右键菜单入口
 > 交付对象：未参与本次讨论的编程 AI
+> 复核记录（2026-12-02）：定向 vitest 26 项全绿、`vue-tsc --noEmit` 退出 0。全量 vitest 曾有
+> 14 个 spec 文件 206 项失败，根因是 Node 26 的实验性 `localStorage` 遮蔽了 jsdom 的存储
+> （与本次改动无关，把源文件还原到修复前版本重跑同样是 206 失败）；已在
+> `frontend/vitest.config.ts` 用 `poolOptions.threads.execArgv` 关闭该实验特性修好，详见
+> `docs/windows-build.md` §7。剩余 3 项属 `SyncedLyricsView`/`PlainLyricsView` 的次行歌词遗留。
+> 本规格 §7 的人工 UI 验收由用户执行。
 
 ---
 
